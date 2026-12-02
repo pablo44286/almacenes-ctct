@@ -5,41 +5,49 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Almacenes CTCT | Gestión de inventario</title>
   <meta name="description" content="Gestión de inventario de materiales del almacén de la Central Térmica Cogeneración Timbúes.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     /* ═══ Tokens ═════════════════════════════════════════════
-       Un solo acento (azul marino), grises fríos de una sola
-       familia y rojo/ámbar/verde reservados para estados.     */
+       Sistema "CTCT Warehouse Modern Industrial": azul eléctrico
+       de acento, fondo frío claro, grises slate y verde/ámbar/rojo
+       reservados para estados. Inter para la interfaz y
+       JetBrains Mono para códigos SAP, KKS y ubicaciones.     */
     :root {
-      --pri:        #1e3a5f;
-      --pri-l:      #2a4c76;
-      --pri-bg:     #e8eef5;
-      --acc:        var(--pri);  /* el naranja se retiró: todo acento usa --pri */
-      --bg:         #f3f5f8;
+      --pri:        #0066cc;
+      --pri-l:      #0052a3;
+      --pri-bg:     #e6f0fb;
+      --acc:        var(--pri);
+      --navy:       #0a2540;
+      --cyan:       #06b6d4;
+      --bg:         #f8fafc;
       --card:       #ffffff;
-      --surface-2:  #f7f9fb;
-      --hover:      #eef2f6;
-      --txt:        #1b2430;
-      --txt2:       #566271;
-      --txt3:       #6b7583;
-      --border:     #dfe4ea;
-      --border-2:   #c5cdd7;
-      --focus:      #2f6fb3;
-      --ok:         #1f7a3d;
-      --ok-bg:      #e8f4ec;
-      --err:        #b42318;
-      --err-bg:     #fcebe9;
-      --warn:       #9a5b06;
-      --warn-bg:    #fdf3e2;
+      --surface-2:  #f1f5f9;
+      --hover:      #eef3f9;
+      --txt:        #0f172a;
+      --txt2:       #475569;
+      --txt3:       #64748b;
+      --border:     #e2e8f0;
+      --border-2:   #cbd5e1;
+      --focus:      #0066cc;
+      --ok:         #047857;
+      --ok-bg:      #ecfdf5;
+      --err:        #dc2626;
+      --err-bg:     #fef2f2;
+      --warn:       #b45309;
+      --warn-bg:    #fffbeb;
 
-      --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-      --mono: "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace;
+      --font: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace;
 
-      --r-sm: 4px;   /* chips, etiquetas */
-      --r:    6px;   /* botones, campos */
-      --r-lg: 8px;   /* paneles, tabla, modales */
+      --r-sm: 6px;   /* chips, etiquetas */
+      --r:    8px;   /* botones, campos */
+      --r-lg: 12px;  /* paneles, tabla, modales */
+      --r-xl: 16px;  /* tarjetas del celular */
 
-      --shadow-sm:  0 1px 2px rgba(16, 32, 56, .06);
-      --shadow-pop: 0 16px 40px rgba(16, 32, 56, .16), 0 2px 6px rgba(16, 32, 56, .06);
+      --shadow-sm:  0 1px 3px rgba(15, 23, 42, .05), 0 1px 2px rgba(15, 23, 42, .03);
+      --shadow-pop: 0 20px 25px -5px rgba(15, 23, 42, .15), 0 8px 10px -6px rgba(15, 23, 42, .1);
 
       --z-sticky:   10;
       --z-modal:    1000;
@@ -110,7 +118,7 @@
       font-weight: 600; font-size: 15px; flex: 1; color: var(--txt);
       padding-left: 16px; border-left: 1px solid var(--border); line-height: 24px; white-space: nowrap;
     }
-    header .logo span { color: var(--pri); }
+    header .logo .txt-desk-inline > span { color: var(--pri); }
     .ultima-act { font-size: 12px; color: var(--txt3); }
     header .usr { font-size: 13px; color: var(--txt2); }
     header button.logout {
@@ -192,7 +200,7 @@
     th.sort-desc::after { content: ' ↓'; }
     .col-resizer { position: absolute; top: 0; right: -3px; width: 6px; height: 100%;
       cursor: col-resize; z-index: 3; }
-    .col-resizer:hover, .col-resizer.resizing { background: rgba(30, 58, 95, .25); }
+    .col-resizer:hover, .col-resizer.resizing { background: rgba(0, 102, 204, .25); }
     td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     /* Códigos, cantidades y botones sin cortes de renglón */
     #tbody td:nth-child(1), #tbody td:nth-child(3), #tbody td:nth-child(4), #tbody td:nth-child(6),
@@ -217,7 +225,7 @@
     .cant.zero { color: var(--err); }
     .img-si { color: var(--ok); font-weight: 600; }
     .img-no, .vacio { color: var(--txt3); }
-    .chip { display: inline-block; background: #eef1f5; color: var(--txt2);
+    .chip { display: inline-block; background: var(--surface-2); color: var(--txt2);
       padding: 1px 7px; border-radius: var(--r-sm); font-size: 12px; white-space: nowrap; }
     .action-btns { display: flex; gap: 4px; }
 
@@ -314,7 +322,7 @@
     input[type=text], input[type=number], input[type=password], select { height: 36px; }
     input::placeholder, textarea::placeholder { color: var(--txt3); }
     input:focus, select:focus, textarea:focus {
-      outline: none; border-color: var(--pri); box-shadow: 0 0 0 3px rgba(30, 58, 95, .16);
+      outline: none; border-color: var(--pri); box-shadow: 0 0 0 3px rgba(0, 102, 204, .2);
     }
     input[type=number] { font-variant-numeric: tabular-nums; }
     input[type=file] { font: inherit; font-size: 13px; color: var(--txt2); }
@@ -584,7 +592,7 @@
     .scan-guide-rect {
       position: absolute; left: 8%; right: 8%;
       top: 50%; transform: translateY(-50%); height: 72px;
-      border: 2px solid #ffffff; border-radius: var(--r);
+      border: 3px solid var(--cyan); border-radius: var(--r);
       box-shadow: 0 0 0 9999px rgba(0, 0, 0, .5);
       pointer-events: none;
     }
@@ -599,6 +607,66 @@
       font-family: var(--mono); }
     #btn-linterna.on { background: #fff4d6; border-color: #d08a14; color: #7a4d00; }
     .fab-scan, .mob-only, .det-hero { display: none; }
+    .btn-avatar { display: none; width: 40px; height: 40px; border-radius: 50%; border: none; flex-shrink: 0;
+      background: var(--pri); color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+      align-items: center; justify-content: center; }
+
+    /* ═══ Búsqueda: limpiar, recientes, filtros operativos ════ */
+    .search-field { position: relative; flex: 1; display: flex; min-width: 0; }
+    .search-field input { flex: 1; min-width: 0; padding-right: 40px !important; }
+    .btn-limpiar {
+      position: absolute; right: 4px; top: 50%; transform: translateY(-50%); z-index: 2;
+      width: 36px; height: 36px; border: none; background: none; color: var(--txt3);
+      font-size: 18px; cursor: pointer; border-radius: 999px; display: none;
+    }
+    .btn-limpiar:hover { background: var(--hover); color: var(--txt); }
+    .btn-limpiar.on { display: block; }
+    .quick-row { display: flex; gap: 8px; align-items: center; overflow-x: auto; scrollbar-width: none;
+      -webkit-overflow-scrolling: touch; }
+    .quick-row::-webkit-scrollbar { display: none; }
+    .quick-label { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .05em;
+      color: var(--txt3); text-transform: uppercase; white-space: nowrap; }
+    .reciente {
+      flex-shrink: 0; border: 1px solid var(--border); background: var(--card); color: var(--txt);
+      border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 12px; cursor: pointer;
+      max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .reciente b { font-family: var(--mono); font-weight: 600; color: var(--pri); margin-right: 4px; }
+    .reciente:hover { border-color: var(--pri); }
+    #recientes:empty { display: none; }
+    .pill-op {
+      flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px;
+      padding: 0 14px; height: 34px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+      border: 1px solid var(--border); background: var(--card); color: var(--txt2);
+    }
+    .pill-op .n { font-family: var(--mono); font-size: 12px; }
+    .pill-op[data-op="critico"]       { color: var(--err);  background: var(--err-bg);  border-color: #fecaca; }
+    .pill-op[data-op="sin-ubicacion"] { color: var(--warn); background: var(--warn-bg); border-color: #fde68a; }
+    .pill-op.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .pill-op[data-op="critico"].on       { background: var(--err);  border-color: var(--err);  color: #fff; }
+    .pill-op[data-op="sin-ubicacion"].on { background: #d97706;   border-color: #d97706;   color: #fff; }
+    .quick-bar { padding: 10px 24px 0; display: flex; flex-direction: column; gap: 10px; }
+
+    /* Estado del stock / ubicación */
+    .pill { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 2px 10px;
+      font-family: var(--mono); font-size: 11px; font-weight: 700; white-space: nowrap; letter-spacing: .02em; }
+    .pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .pill-ok   { background: var(--ok-bg);   color: var(--ok); }
+    .pill-crit { background: var(--err-bg);  color: var(--err); }
+    .pill-warn { background: var(--warn-bg); color: var(--warn); }
+
+    /* Botón copiar SAP */
+    .btn-copiar { border: none; background: none; color: var(--txt3); cursor: pointer; padding: 6px;
+      border-radius: var(--r); display: inline-flex; align-items: center; justify-content: center; }
+    .btn-copiar:hover { background: var(--hover); color: var(--pri); }
+
+    /* Tarjetas de resultados (sólo celular) */
+    .cards-mob { display: none; }
+
+    /* Entrada manual en el escáner */
+    .scan-manual { display: flex; gap: 8px; padding: 10px 0 0; }
+    .scan-manual input { flex: 1; min-width: 0; font-family: var(--mono); text-transform: uppercase; }
+    .scan-manual input::placeholder { font-family: var(--font); text-transform: none; }
 
     /* ═══ Relevamiento de ubicaciones ═════════════════════════ */
     .relev-actual { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
@@ -628,11 +696,11 @@
     .scan-viewport.flash-warn .scan-guide-rect { animation: flashWarn .6s ease-out; }
     @keyframes flashOk {
       0%, 40% { border-color: #2ecc71; border-width: 6px; box-shadow: 0 0 0 9999px rgba(46, 204, 113, .45); }
-      100%    { border-color: #fff; border-width: 2px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .5); }
+      100%    { border-color: var(--cyan); border-width: 3px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .5); }
     }
     @keyframes flashWarn {
       0%, 40% { border-color: #f5a623; border-width: 6px; box-shadow: 0 0 0 9999px rgba(245, 166, 35, .45); }
-      100%    { border-color: #fff; border-width: 2px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .5); }
+      100%    { border-color: var(--cyan); border-width: 3px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .5); }
     }
 
     /* ═══ Resumen del material (tarjeta en celular) ═══════════ */
@@ -717,6 +785,82 @@
       colgroup col:nth-child(6), colgroup col:nth-child(7), colgroup col:nth-child(9),
       colgroup col:nth-child(10) { display: none; }
       .col-resizer { display: none; }
+      /* ── Estilo industrial del celular: objetivos táctiles de 48 px ── */
+      body { font-size: 15px; }
+      header { height: 60px; background: var(--card); box-shadow: var(--shadow-sm); }
+      header .logo { font-size: 15px; line-height: 1.15; border-left: none; padding-left: 0; }
+      header .logo .mob-sub { display: block; font-family: var(--mono); font-size: 10px; font-weight: 600;
+        letter-spacing: .06em; color: var(--pri); text-transform: uppercase; }
+      header button.logout { display: none; }
+      header .txt-desk-inline { display: none; }
+      header .mob-titulo { display: block; font-size: 17px; font-weight: 700; color: var(--txt); }
+      .btn-avatar { display: flex !important; }
+      .toolbar { padding: 12px 16px; background: var(--bg); border-bottom: none; }
+      .search-wrap { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg);
+        box-shadow: var(--shadow-sm); padding: 4px; gap: 4px; }
+      .search-wrap input { height: 48px; border: none !important; border-radius: var(--r) !important;
+        font-size: 16px; padding-left: 40px !important; box-shadow: none !important;
+        background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%230066cc' stroke-width='2.2' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center; }
+      .btn-scan { width: 48px; height: 48px; border-radius: var(--r) !important; border: none;
+        background: var(--pri); color: #fff; }
+      .btn-scan:hover { background: var(--pri-l); color: #fff; }
+      .toolbar-main .btn-pri { height: 56px; }
+      .toolbar .actions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+      .toolbar .actions::-webkit-scrollbar { display: none; }
+      .tool-group { flex-wrap: nowrap; flex-shrink: 0; }
+      .toolbar .actions .btn-sec { height: 36px; border-radius: 999px; padding: 0 14px; white-space: nowrap; }
+      .quick-bar { padding: 0 16px; }
+      .pill-op { height: 40px; }
+      /* Los contadores de los filtros ya dicen cuántos resultados hay */
+      .stats-bar { display: none; }
+      .quick-bar { padding-bottom: 4px; }
+
+      /* ── Resultados como tarjetas ── */
+      #app .table-wrap > table { display: none; }
+      .cards-mob { display: flex; flex-direction: column; gap: 12px; }
+      .table-wrap { padding: 12px 16px 104px; }
+      .mcard { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-xl);
+        box-shadow: var(--shadow-sm); padding: 14px; cursor: pointer; }
+      .mcard:active { border-color: var(--pri); }
+      .mcard-top { display: flex; align-items: center; gap: 2px; }
+      .mcard-sap { font-family: var(--mono); font-weight: 700; font-size: 15px; color: var(--pri); }
+      .mcard-top .pill { margin-left: auto; }
+      .mcard-marca { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .05em;
+        color: var(--txt3); text-transform: uppercase; margin-top: 2px; }
+      .mcard-body { display: flex; gap: 12px; margin-top: 10px; align-items: flex-start; }
+      .mcard-img { width: 64px; height: 64px; flex-shrink: 0; border-radius: var(--r); object-fit: cover;
+        background: var(--surface-2); border: 1px solid var(--border); }
+      .mcard-desc { font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--txt); overflow-wrap: anywhere;
+        display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+      .mcard-kks { display: inline-block; margin-top: 6px; font-family: var(--mono); font-size: 12px; font-weight: 500;
+        background: var(--pri-bg); color: var(--txt); border-radius: var(--r-sm); padding: 2px 8px; }
+      .mcard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+      .mtile { border-radius: var(--r); padding: 10px 12px; background: var(--surface-2); min-width: 0; }
+      .mtile-k { font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: .06em;
+        text-transform: uppercase; color: var(--txt3); }
+      .mtile-v { margin-top: 4px; font-size: 13px; color: var(--txt2); }
+      .mtile-ubic { display: flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: 16px;
+        font-weight: 700; color: var(--txt); overflow-wrap: anywhere; }
+      .mtile-ubic svg { flex-shrink: 0; color: var(--pri); }
+      .mtile.sin-ubic { background: var(--warn-bg); }
+      .mtile.sin-ubic .mtile-ubic { color: var(--warn); font-family: var(--font); font-size: 14px; }
+      .mtile-cant { font-size: 26px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--txt); }
+      .mtile-cant small { font-size: 13px; font-weight: 600; }
+      .mtile.st-ok   { background: var(--ok-bg); }   .mtile.st-ok .mtile-k, .mtile.st-ok .mtile-cant { color: var(--ok); }
+      .mtile.st-crit { background: var(--err-bg); }  .mtile.st-crit .mtile-k, .mtile.st-crit .mtile-cant { color: var(--err); }
+      .mcard-acc { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin-top: 12px; }
+      .mcard-acc button { min-height: 48px; font-size: 14px; }
+      .mcard-acc .btn-sec { background: var(--pri-bg); border-color: transparent; color: var(--pri); font-weight: 600; }
+      .empty { margin-top: 12px; }
+      .pagination { margin-top: 4px; }
+
+      /* ── Ficha y formularios con campos más altos ── */
+      input[type=text], input[type=number], input[type=password], select { height: 44px; font-size: 16px; }
+      .det-hero-sap { display: flex; align-items: center; gap: 4px; font-size: 14px; color: var(--pri); font-weight: 600; }
+      .scan-manual { padding: 10px 16px 0; }
+      .scan-manual input { height: 48px; background: #12233a; color: #fff; border-color: #3a4454; }
+      .scan-manual .btn-sec { background: #1d2430; color: #fff; border-color: #3a4454; min-height: 48px; }
+
       /* Lista tipo tarjeta: la descripción completa (hasta 3 renglones) y abajo
          SAP + ubicación; el SAP deja de ocupar una columna propia. */
       #thead-row th:nth-child(1), #tbody td:nth-child(1), colgroup col:nth-child(1) { display: none; }
@@ -873,17 +1017,21 @@
 <div id="app">
   <header>
     <img src="CTCT.jpg" alt="Central Térmica Cogeneración Timbúes" class="header-logo">
-    <div class="logo">Almacenes <span>CTCT</span></div>
+    <div class="logo"><span class="mob-sub mob-only">Almacenes CTCT</span><span class="txt-desk-inline">Almacenes <span>CTCT</span></span><span class="mob-only mob-titulo">Búsqueda de materiales</span></div>
     <span id="lbl-ultima-act" class="ultima-act"></span>
     <span class="usr" id="lbl-usuario"></span>
     <button class="logout" onclick="cerrarSesion()">Cerrar sesión</button>
+    <button class="btn-avatar" id="btn-avatar" onclick="confirmarCerrarSesion()" aria-label="Usuario: cerrar sesión" title="Cerrar sesión"></button>
   </header>
 
   <div class="toolbar">
     <div class="toolbar-row toolbar-main">
       <div class="search-wrap" role="search">
         <label for="inp-buscar" class="sr-only">Buscar materiales</label>
-        <input type="text" id="inp-buscar" placeholder="Buscar por código SAP, descripción, marca, ubicación…" oninput="debounceBuscar()" autocomplete="off">
+        <div class="search-field">
+          <input type="text" id="inp-buscar" placeholder="Buscar por código SAP, descripción, marca, ubicación…" oninput="debounceBuscar()" autocomplete="off" enterkeyhint="search">
+          <button class="btn-limpiar" id="btn-limpiar-buscar" onclick="limpiarBusqueda()" aria-label="Limpiar búsqueda" title="Limpiar búsqueda">✕</button>
+        </div>
         <button class="btn-scan" onclick="abrirScanner()" title="Escanear etiqueta SAP con la cámara" aria-label="Escanear etiqueta SAP con la cámara">
           <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
@@ -925,12 +1073,22 @@
     </div>
   </div>
 
+  <div class="quick-bar">
+    <div class="quick-row" id="recientes"></div>
+    <div class="quick-row" id="filtros-op" role="group" aria-label="Filtrar por estado">
+      <button class="pill-op on" data-op="todos" onclick="setFiltroOp('todos')">Todos <span class="n" id="n-op-todos"></span></button>
+      <button class="pill-op" data-op="critico" onclick="setFiltroOp('critico')" title="Sin stock o con stock igual o menor al mínimo">Stock crítico <span class="n" id="n-op-critico"></span></button>
+      <button class="pill-op" data-op="sin-ubicacion" onclick="setFiltroOp('sin-ubicacion')" title="Materiales sin ubicación cargada">Sin ubicación <span class="n" id="n-op-sin-ubicacion"></span></button>
+    </div>
+  </div>
+
   <div class="stats-bar" aria-live="polite">
     <span id="lbl-total"></span>
     <span id="lbl-filtrados"></span>
   </div>
 
   <main class="table-wrap">
+    <div class="cards-mob" id="cards-mob"></div>
     <table>
       <thead>
         <tr id="thead-row">
@@ -1505,6 +1663,12 @@
       </div>
       <p id="scanner-status">Iniciando cámara…</p>
       <p id="scanner-result"></p>
+      <div class="scan-manual">
+        <label for="inp-scan-manual" class="sr-only">Escribir el código a mano</label>
+        <input type="text" id="inp-scan-manual" placeholder="Etiqueta dañada: escribir código" autocomplete="off"
+          onkeydown="if(event.key==='Enter')ingresoManualScanner()">
+        <button class="btn-sec" onclick="ingresoManualScanner()">OK</button>
+      </div>
     </div>
     <div class="modal-footer">
       <button id="btn-linterna" class="btn-sec" onclick="alternarLinterna()" style="display:none" title="Encender/apagar linterna">Linterna</button>
@@ -1558,7 +1722,9 @@ const S = {
   filtroReponer:      false,
   filtroGPCNoCargado: false,
   filtroMiscFT:       false,
-  filtroDuplicados:   false
+  filtroDuplicados:   false,
+  filtroOp:           'todos',   // 'todos' | 'critico' | 'sin-ubicacion'
+  baseOp:             []         // resultados antes del filtro operativo (para los contadores)
 };
 
 // ═══════════════════════════════════════════════════════════
@@ -1609,6 +1775,8 @@ async function iniciarSesion() {
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('app').style.display = 'block';
     document.getElementById('lbl-usuario').textContent = usr + (S.esAdmin ? ' (administrador)' : '');
+    document.getElementById('btn-avatar').textContent = usr.split(/\s+/).filter(Boolean).slice(0, 2)
+      .map(function(w) { return w[0].toUpperCase(); }).join('');
     document.querySelectorAll('.admin-only').forEach(el => {
       el.style.display = S.esAdmin ? '' : 'none';
     });
@@ -1654,6 +1822,10 @@ async function cargarMateriales() {
     S.materiales = payload.materiales || [];
     computarDuplicados();
     S.filtrados  = S.materiales;
+    S.baseOp     = S.materiales;
+    S.filtroOp   = 'todos';
+    renderFiltrosOp();
+    renderRecientes();
     S.pagina     = 0;
     S.sortCol    = null;
     S.sortDir    = 1;
@@ -1806,9 +1978,15 @@ function ejecutarBusqueda() {
     base = base.filter(function(m) { return m._duplicado; });
   }
 
-  S.filtrados = !q ? base : base.filter(function(m) {
+  S.baseOp = !q ? base : base.filter(function(m) {
     return CAMPOS_BUSQUEDA.some(function(f) { return String(m[f] || '').toLowerCase().includes(q); });
   });
+  S.filtrados = S.filtroOp === 'todos' ? S.baseOp : S.baseOp.filter(function(m) {
+    const e = estadoMat(m);
+    return S.filtroOp === 'critico' ? e.critico : e.sinUbic;
+  });
+  renderFiltrosOp();
+  document.getElementById('btn-limpiar-buscar').classList.toggle('on', !!q);
 
   S.pagina = 0;
   actualizarStats();
@@ -1818,12 +1996,141 @@ function ejecutarBusqueda() {
 // ═══════════════════════════════════════════════════════════
 // RENDER TABLA
 // ═══════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════
+// ESTADO DEL MATERIAL, FILTROS OPERATIVOS Y TARJETAS (celular)
+// ═══════════════════════════════════════════════════════════
+// Crítico: sin stock, o stock igual o menor al mínimo cargado.
+function estadoMat(m) {
+  if (m.es_gpc_no_cargado) return { critico: false, sinUbic: false, stock: null };
+  const cant = Number(m.cantidad) || 0;
+  const min  = Number(m.stock_min) || 0;
+  const critico = cant === 0 || (min > 0 && cant <= min);
+  return {
+    critico: critico,
+    sinUbic: clasificarUbicacion(m.ubicacion) === 'sin_ubicacion',
+    stock: cant === 0 ? 'sin' : (critico ? 'critico' : 'ok')
+  };
+}
+
+function setFiltroOp(op) {
+  S.filtroOp = op;
+  ejecutarBusqueda();
+}
+
+function renderFiltrosOp() {
+  let nCrit = 0, nUbic = 0;
+  (S.baseOp || []).forEach(function(m) {
+    const e = estadoMat(m);
+    if (e.critico) nCrit++;
+    if (e.sinUbic) nUbic++;
+  });
+  const fmt = function(n) { return '(' + n.toLocaleString('es-AR') + ')'; };
+  document.getElementById('n-op-todos').textContent = fmt((S.baseOp || []).length);
+  document.getElementById('n-op-critico').textContent = fmt(nCrit);
+  document.getElementById('n-op-sin-ubicacion').textContent = fmt(nUbic);
+  document.querySelectorAll('#filtros-op .pill-op').forEach(function(b) {
+    b.classList.toggle('on', b.dataset.op === S.filtroOp);
+    b.setAttribute('aria-pressed', b.dataset.op === S.filtroOp ? 'true' : 'false');
+  });
+}
+
+function limpiarBusqueda() {
+  const inp = document.getElementById('inp-buscar');
+  inp.value = '';
+  ejecutarBusqueda();
+  inp.focus();
+}
+
+const ICO_COPIAR = '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+const ICO_PIN = '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+
+async function copiarSAP(sap, ev) {
+  if (ev) ev.stopPropagation();
+  try {
+    await navigator.clipboard.writeText(String(sap));
+    toast('SAP ' + sap + ' copiado', 'ok');
+  } catch(e) {
+    toast('No se pudo copiar al portapapeles', 'err');
+  }
+}
+
+function tarjetaMaterial(m) {
+  const key  = m.codigo_sap || m.id;
+  const esNC = m.es_gpc_no_cargado;
+  const e    = estadoMat(m);
+  const cant = Number(m.cantidad) || 0;
+  const min  = Number(m.stock_min) || 0;
+  const pill = esNC ? '<span class="pill pill-warn">Sin SAP</span>'
+    : e.stock === 'ok' ? '<span class="pill pill-ok">Stock OK</span>'
+    : e.stock === 'sin' ? '<span class="pill pill-crit">Sin stock</span>'
+    : '<span class="pill pill-crit">Stock crítico</span>';
+  const cabecera = esNC
+    ? '<span class="mcard-sap">' + esc(m.wb_item_id || 'Sin SAP') + '</span>'
+    : '<span class="mcard-sap">SAP #' + esc(m.codigo_sap) + '</span>'
+      + '<button class="btn-copiar" onclick="copiarSAP(\'' + esc(m.codigo_sap) + '\', event)" aria-label="Copiar SAP ' + esc(m.codigo_sap) + '" title="Copiar SAP">' + ICO_COPIAR + '</button>';
+  const img = m.imagen_url
+    ? '<img class="mcard-img" loading="lazy" src="' + esc(driveImgUrl(m.imagen_url).replace('sz=w800', 'sz=w160')) + '" alt="" onerror="this.remove()">'
+    : '';
+  const ubic = e.sinUbic
+    ? '<div class="mtile sin-ubic"><div class="mtile-k">Ubicación</div><div class="mtile-ubic">Sin ubicación</div></div>'
+    : '<div class="mtile"><div class="mtile-k">Ubicación</div><div class="mtile-ubic">' + ICO_PIN + esc(m.ubicacion) + '</div></div>';
+  const stock = esNC ? ''
+    : '<div class="mtile ' + (e.stock === 'ok' ? 'st-ok' : 'st-crit') + '"><div class="mtile-k">Stock</div>'
+      + '<div class="mtile-cant">' + cant + ' <small>' + esc(m.unidad_despacho || '') + '</small></div>'
+      + (min ? '<div class="mtile-v">Mín: ' + esc(m.stock_min) + (m.stock_max ? ' · Máx: ' + esc(m.stock_max) : '') + '</div>' : '')
+      + '</div>';
+  return '<article class="mcard" onclick="abrirDetalle(\'' + esc(key) + '\')">'
+    + '<div class="mcard-top">' + cabecera + pill + '</div>'
+    + (m.marca ? '<div class="mcard-marca">Marca: ' + esc(m.marca) + '</div>' : '')
+    + '<div class="mcard-body">' + img + '<div style="min-width:0">'
+    +   '<div class="mcard-desc">' + esc(m.material) + '</div>'
+    +   (m.ubicacion_tecnica ? '<span class="mcard-kks">KKS: ' + esc(m.ubicacion_tecnica) + '</span>' : '')
+    + '</div></div>'
+    + '<div class="mcard-grid">' + ubic + stock + '</div>'
+    + '<div class="mcard-acc">'
+    +   '<button class="btn-sec" onclick="event.stopPropagation();abrirDetalle(\'' + esc(key) + '\')">Ver ficha</button>'
+    +   (esNC ? '' : '<button class="btn-pri" onclick="event.stopPropagation();abrirMovimiento(\'' + esc(m.codigo_sap) + '\')">Registrar movimiento</button>')
+    + '</div></article>';
+}
+
+// ── Últimas búsquedas (materiales abiertos), para repetirlas con un toque ──
+const LS_RECIENTES = 'ctct_recientes';
+function leerRecientes() {
+  try { return JSON.parse(localStorage.getItem(LS_RECIENTES) || '[]') || []; } catch(e) { return []; }
+}
+function guardarReciente(m) {
+  if (!m || !m.codigo_sap) return;
+  const lista = leerRecientes().filter(function(r) { return String(r.sap) !== String(m.codigo_sap); });
+  lista.unshift({ sap: String(m.codigo_sap), desc: String(m.material || '').slice(0, 40) });
+  try { localStorage.setItem(LS_RECIENTES, JSON.stringify(lista.slice(0, 5))); } catch(e) {}
+  renderRecientes();
+}
+function renderRecientes() {
+  const lista = leerRecientes().filter(function(r) { return findMat(r.sap); });
+  document.getElementById('recientes').innerHTML = lista.length
+    ? '<span class="quick-label">Recientes</span>' + lista.map(function(r) {
+        return '<button class="reciente" onclick="usarReciente(\'' + esc(r.sap) + '\')" title="' + esc(r.desc) + '"><b>' + esc(r.sap) + '</b>' + esc(r.desc) + '</button>';
+      }).join('')
+    : '';
+}
+function usarReciente(sap) {
+  document.getElementById('inp-buscar').value = sap;
+  ejecutarBusqueda();
+  abrirDetalle(sap);
+}
+
+function confirmarCerrarSesion() {
+  if (confirm('Sesión de ' + S.usuario + '. ¿Cerrar sesión?')) cerrarSesion();
+}
+
 function renderTabla() {
   const tbody  = document.getElementById('tbody');
   const empty  = document.getElementById('empty-state');
   const inicio = S.pagina * S.POR_PAGINA;
   const fin    = inicio + S.POR_PAGINA;
   const pag = S.filtrados.slice(inicio, fin);
+
+  document.getElementById('cards-mob').innerHTML = pag.map(tarjetaMaterial).join('');
 
   if (!S.filtrados.length) {
     tbody.innerHTML = '';
@@ -2051,7 +2358,8 @@ function heroDetalle(m) {
   const minMax = [m.stock_min ? 'Mín ' + esc(m.stock_min) : '', m.stock_max ? 'Máx ' + esc(m.stock_max) : '']
     .filter(Boolean).join(' · ');
   return '<div class="det-hero">'
-    + '<div class="det-hero-sap">SAP ' + esc(m.codigo_sap) + '</div>'
+    + '<div class="det-hero-sap">SAP ' + esc(m.codigo_sap)
+    +   '<button class="btn-copiar" onclick="copiarSAP(\'' + esc(m.codigo_sap) + '\', event)" aria-label="Copiar SAP" title="Copiar SAP">' + ICO_COPIAR + '</button></div>'
     + '<div class="det-hero-desc">' + esc(m.material) + '</div>'
     + '<div class="det-hero-tiles">'
     +   '<div class="det-tile"><div class="det-tile-k">Ubicación</div>'
@@ -2073,6 +2381,7 @@ function abrirDetalle(codigoSAP) {
   const m = findMat(codigoSAP);
   if (!m) return;
   S.matActivo = m;
+  guardarReciente(m);
 
   document.getElementById('det-titulo').textContent =
     `SAP ${m.codigo_sap} - ${m.material}`;
@@ -4400,6 +4709,26 @@ function onLecturaScanner(r) {
   return agregarSapRelev(r.sap, true);
 }
 
+// Etiqueta dañada o ilegible: se escribe el código y sigue el mismo circuito que una lectura
+function ingresoManualScanner() {
+  prepararAudio();
+  const inp = document.getElementById('inp-scan-manual');
+  let v = inp.value.trim().toUpperCase().replace(/\s+/g, '');
+  if (!v) return;
+  if (scannerLeeUbicacion()) {
+    if (/^[0-9A-Z]{6}\d{2,3}$/.test(v)) v = v.slice(0, 6) + '-' + v.slice(6);
+    if (!KPI_UBICACION_REGEX.test(v)) { toast('"' + v + '" no tiene formato de ubicación (ej. 10AB01-02)', 'err'); return; }
+    inp.value = '';
+    relevUltima = { valor: '', t: 0 };
+    onLecturaScanner({ ubic: v });
+  } else {
+    if (!/^\d{4,18}$/.test(v)) { toast('El código SAP debe tener sólo dígitos', 'err'); return; }
+    inp.value = '';
+    relevUltima = { valor: '', t: 0 };
+    onLecturaScanner({ sap: claveCodigoSAP(v) });
+  }
+}
+
 function textoApuntar() {
   return scannerLeeUbicacion() ? 'Apuntá la etiqueta de la ubicación al recuadro…' : 'Apuntá el número SAP al recuadro…';
 }
@@ -4418,6 +4747,9 @@ function actualizarUIScanner() {
   btnCambiar.textContent = ubic ? (R.ubicActual ? 'Volver a SAP' : 'Escanear SAP') : 'Cambiar ubicación';
   btnCambiar.disabled = ubic && !R.ubicActual;
   document.getElementById('btn-scan-cerrar').textContent = relev ? 'Listo' : 'Cancelar';
+  const man = document.getElementById('inp-scan-manual');
+  man.placeholder = ubic ? 'Escribir ubicación a mano' : 'Escribir el SAP a mano';
+  man.inputMode = ubic ? 'text' : 'numeric';
   if (relev) {
     document.getElementById('scan-relev-bar').innerHTML = R.ubicActual
       ? 'Ubicación: <b>' + esc(R.ubicActual) + '</b> · ' + R.items.length + ' registrados'
