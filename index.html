@@ -1659,7 +1659,7 @@
       <div class="scan-viewport">
         <video id="scanner-video" playsinline muted autoplay></video>
         <div class="scan-guide-rect"></div>
-        <p class="scan-guide-hint">Encuadrá sólo el número SAP grande (10 dígitos)</p>
+        <p class="scan-guide-hint">Apuntá al QR o encuadrá el número SAP grande</p>
       </div>
       <p id="scanner-status">Iniciando cámara…</p>
       <p id="scanner-result"></p>
@@ -1836,10 +1836,37 @@ async function cargarMateriales() {
       ? 'Última carga masiva: ' + payload.ultima_carga
       : '';
     toast(`${S.materiales.length} materiales cargados`, 'ok');
+    abrirDesdeLink();
   } catch(err) {
     toast('Error al cargar materiales: ' + err.message, 'err');
   } finally {
     mostrarLoading(false);
+  }
+}
+
+// QR con link a la app (…/?sap=1000012345 o …/?ubic=10AB01-02): al escanearlo con la cámara
+// del teléfono se abre la app y, después de iniciar sesión, va directo al material o a la ubicación.
+let linkUsado = false;
+function abrirDesdeLink() {
+  if (linkUsado) return;
+  linkUsado = true;
+  const params = new URLSearchParams(location.search);
+  const sap  = params.get('sap');
+  const ubic = params.get('ubic') || params.get('ubicacion');
+  if (!sap && !ubic) return;
+  try { history.replaceState(null, '', location.pathname); } catch(e) {}
+  if (sap) {
+    const r = extraerSap(sap);
+    const codigo = r ? r.sap : claveCodigoSAP(sap);
+    document.getElementById('inp-buscar').value = codigo;
+    ejecutarBusqueda();
+    if (findMat(codigo)) abrirDetalle(codigo);
+    else toast('SAP ' + codigo + ' no está en el maestro de materiales', 'warn');
+  } else {
+    const u = ubicacionEstricta(ubic) || ubic.toUpperCase();
+    document.getElementById('inp-buscar').value = u;
+    ejecutarBusqueda();
+    toast(S.filtrados.length + ' materiales en la ubicación ' + u, 'ok');
   }
 }
 
@@ -4322,6 +4349,10 @@ async function procesarCargaSemanal() {
 // Manual: botón Capturar → OCR del backend Apps Script como último recurso.
 // ═══════════════════════════════════════════════════════════
 const TESSERACT_CDN = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+// Lector de QR por software: iPhone (Safari) y navegadores de PC no traen lector nativo de QR
+const JSQR_CDN = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+let barcodeLeeQR = false;   // el BarcodeDetector nativo ya reconoce QR
+let jsqrProm = null;
 const SCAN_INTERVALO_MS = 700;
 
 let scannerStream  = null;
@@ -4355,7 +4386,51 @@ async function iniciarBarcodeDetector() {
     const deseados = ['code_128', 'code_39', 'code_93', 'ean_13', 'ean_8', 'itf', 'codabar', 'qr_code', 'data_matrix']
       .filter(function(f) { return soportados.includes(f); });
     if (deseados.length) barcodeDetector = new BarcodeDetector({ formats: deseados });
-  } catch(e) { barcodeDetector = null; }
+    barcodeLeeQR = deseados.includes('qr_code');
+  } catch(e) { barcodeDetector = null; barcodeLeeQR = false; }
+}
+
+function cargarJsQR() {
+  if (window.jsQR) return Promise.resolve();
+  if (!jsqrProm) jsqrProm = cargarScript(JSQR_CDN).catch(function(e) { jsqrProm = null; throw e; });
+  return jsqrProm;
+}
+
+// Busca un QR en todo el cuadro (no sólo en el recuadro guía), achicado a ~720 px para que sea rápido.
+function leerQRSoftware(video) {
+  if (!window.jsQR || !video.videoWidth) return null;
+  const k = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight));
+  const w = Math.round(video.videoWidth * k), h = Math.round(video.videoHeight * k);
+  const c = document.getElementById('scanner-canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(video, 0, 0, w, h);
+  const img = ctx.getImageData(0, 0, w, h);
+  const qr = jsQR(img.data, w, h, { inversionAttempts: 'attemptBoth' });
+  return qr && qr.data ? qr.data : null;
+}
+
+// Ubicación escrita tal cual (QR o código de barras): sin correcciones de OCR.
+function ubicacionEstricta(texto) {
+  const m = String(texto || '').toUpperCase().match(/(?:^|[^0-9A-Z])((?:10|20|30|4[1-9]|50)[A-Z]{2}\d{2})-?(\d{2,3})(?![0-9A-Z])/)
+         || String(texto || '').toUpperCase().match(/^((?:10|20|30|4[1-9]|50)[A-Z]{2}\d{2})-?(\d{2,3})$/);
+  return m ? m[1] + '-' + m[2] : null;
+}
+
+// Contenido de un QR o código de barras: puede traer un SAP, una ubicación o las dos cosas
+// (ej. "1000012345", "10AB01-02", "SAP:1000012345;UBIC:10AB01-02" o un link con ?sap=...).
+function interpretarCodigo(texto) {
+  const t = String(texto || '');
+  let sapParam = null, ubicParam = null;
+  try {
+    const u = new URL(t);
+    sapParam  = u.searchParams.get('sap');
+    ubicParam = u.searchParams.get('ubic') || u.searchParams.get('ubicacion');
+  } catch(e) {}
+  const s = extraerSap(sapParam || t);
+  const ubic = ubicParam ? ubicacionEstricta(ubicParam) : ubicacionEstricta(t);
+  if (!s && !ubic) return null;
+  return { sap: s ? s.sap : null, ubic: ubic, conocido: s ? s.conocido : true };
 }
 
 function cargarScript(src) {
@@ -4478,13 +4553,26 @@ function extraerSap(texto) {
 }
 
 async function leerCuadro(video, sesion) {
-  // 1. Código de barras / QR
+  // 1. Código de barras / QR nativo
   if (barcodeDetector) {
     try {
       const codigos = await barcodeDetector.detect(video);
       for (const c of codigos) {
-        const r = extraerSegunModo(c.rawValue);
-        if (r) return Object.assign(r, { fuente: 'barras', confirmado: true });
+        const r = interpretarCodigo(c.rawValue);
+        if (r) return Object.assign(r, { fuente: c.format === 'qr_code' ? 'qr' : 'barras', confirmado: true });
+      }
+    } catch(e) {}
+  }
+  if (sesion !== scannerSesion) return null;
+
+  // 1b. QR por software, donde no hay lector nativo de QR (iPhone, PC)
+  if (!barcodeLeeQR && window.jsQR) {
+    try {
+      const dato = leerQRSoftware(video);
+      if (dato) {
+        const r = interpretarCodigo(dato);
+        if (r) return Object.assign(r, { fuente: 'qr', confirmado: true });
+        avisoScanner('QR leído, pero sin código SAP ni ubicación: "' + dato.substring(0, 40) + '"', false);
       }
     } catch(e) {}
   }
@@ -4608,6 +4696,7 @@ async function abrirScanner(modo) {
     }
 
     await iniciarBarcodeDetector();
+    if (!barcodeLeeQR) cargarJsQR().catch(function() {});
     document.getElementById('btn-capturar').style.display = '';
     status.textContent = textoApuntar();
 
@@ -4703,10 +4792,24 @@ async function capturarYOcr() {
   }
 }
 
+// Una lectura puede traer SAP, ubicación o ambos (los QR nuevos); el texto leído por OCR trae
+// sólo lo que pide el modo. Con QR no hace falta cambiar de modo a mano en el relevamiento.
 function onLecturaScanner(r) {
-  if (scannerModo === 'consulta') return onSapEncontrado(r.sap);
-  if (scannerModo === 'relev-ubic') return fijarUbicacionRelev(r.ubic, true);
+  if (scannerModo === 'consulta') {
+    if (r.sap) return onSapEncontrado(r.sap);
+    return onUbicacionEncontrada(r.ubic);
+  }
+  if (r.ubic && (!r.sap || scannerModo === 'relev-ubic')) return fijarUbicacionRelev(r.ubic, true);
   return agregarSapRelev(r.sap, true);
+}
+
+// QR de ubicación en el escáner común: lista los materiales de esa ubicación
+function onUbicacionEncontrada(ubic) {
+  senalLectura('ubic');
+  cerrarScanner();
+  document.getElementById('inp-buscar').value = ubic;
+  ejecutarBusqueda();
+  toast(S.filtrados.length + ' materiales en la ubicación ' + ubic, S.filtrados.length ? 'ok' : 'warn');
 }
 
 // Etiqueta dañada o ilegible: se escribe el código y sigue el mismo circuito que una lectura
@@ -4730,7 +4833,7 @@ function ingresoManualScanner() {
 }
 
 function textoApuntar() {
-  return scannerLeeUbicacion() ? 'Apuntá la etiqueta de la ubicación al recuadro…' : 'Apuntá el número SAP al recuadro…';
+  return scannerLeeUbicacion() ? 'Apuntá al QR o a la etiqueta de la ubicación…' : 'Apuntá al QR o al número SAP…';
 }
 
 // Título, ayudas y botones del escáner según el modo
@@ -4740,8 +4843,8 @@ function actualizarUIScanner() {
   document.getElementById('ov-scanner').classList.toggle('relev', relev);
   document.getElementById('scan-h2').textContent = ubic ? 'Leer ubicación' : (relev ? 'Relevamiento: leer SAP' : 'Leer número SAP');
   document.querySelector('.scan-guide-hint').textContent = ubic
-    ? 'Encuadrá el código de ubicación (ej. 10AB01-02)'
-    : 'Encuadrá sólo el número SAP grande (10 dígitos)';
+    ? 'Apuntá al QR o encuadrá la ubicación (ej. 10AB01-02)'
+    : 'Apuntá al QR o encuadrá el número SAP grande';
   const btnCambiar = document.getElementById('btn-scan-cambiar');
   btnCambiar.style.display = relev ? '' : 'none';
   btnCambiar.textContent = ubic ? (R.ubicActual ? 'Volver a SAP' : 'Escanear SAP') : 'Cambiar ubicación';
