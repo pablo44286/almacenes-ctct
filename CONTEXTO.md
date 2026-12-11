@@ -61,8 +61,18 @@ Datos leídos en vivo (solo lectura) de `getStockSAP`, `getTodos` y `getHojaCrud
     reinterpreta un número. No requiere redesplegar el Apps Script.
   - `scripts/xlsx-a-csv.py` ahora escribe los decimales con coma ("1,234"). Antes escribía
     "1.234", que `parseNumeroSAP` lee como 1234 (separador de miles es-AR).
-  - La hoja actual sigue con las fechas hasta la próxima carga. La fila W49 de "Historial KPI"
-    conserva los valores erróneos; las semanas W44 a W49 también.
+  - **Carga W50 (11/12/2026, `stock_2026-12-09.xlsx`): el arreglo no alcanzó.** Los valores ya
+    llegan como número (desaparecieron las celdas de texto), pero las mismas 22 celdas de cantidad
+    y 196 de valor siguen leyéndose como fecha: `reemplazarStockSAP` borra el contenido y no el
+    formato, así que esas celdas conservan el formato fecha de cargas anteriores (23,5 se lee como
+    23/01/1900 → `getStockSAP` devuelve ≈ -2,2e12). La fila W50 de "Historial KPI" quedó mal
+    (valor ≈ -3,7e14; KPI 2 598 contra 614 de la vista previa; con stock 4.258 contra 4.280).
+    Materiales quedó bien (1 cantidad y 1 ubicación actualizadas).
+  - **Pendiente:** poner en formato Automático las columnas de cantidad y valor de "Stock SAP"
+    (una sola vez, a mano; desde ahí los números entran como número y el formato no vuelve a
+    cambiar) y volver a correr la carga de W50, que reemplaza esa fila del historial. Alternativa
+    en `Code.gs`: en `reemplazarStockSAP`, usar `sheet.clear()` en lugar de `clearContents()`.
+    Las filas W44 a W49 del historial conservan los valores erróneos.
 
 ## clasificarUbicacion
 
