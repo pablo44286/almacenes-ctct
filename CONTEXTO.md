@@ -68,11 +68,16 @@ Datos leídos en vivo (solo lectura) de `getStockSAP`, `getTodos` y `getHojaCrud
     23/01/1900 → `getStockSAP` devuelve ≈ -2,2e12). La fila W50 de "Historial KPI" quedó mal
     (valor ≈ -3,7e14; KPI 2 598 contra 614 de la vista previa; con stock 4.258 contra 4.280).
     Materiales quedó bien (1 cantidad y 1 ubicación actualizadas).
-  - **Pendiente:** poner en formato Automático las columnas de cantidad y valor de "Stock SAP"
-    (una sola vez, a mano; desde ahí los números entran como número y el formato no vuelve a
-    cambiar) y volver a correr la carga de W50, que reemplaza esa fila del historial. Alternativa
-    en `Code.gs`: en `reemplazarStockSAP`, usar `sheet.clear()` en lugar de `clearContents()`.
-    Las filas W44 a W49 del historial conservan los valores erróneos.
+  - **Resuelto (11/12/2026):** Pablo puso en formato Automático las columnas F a R de
+    "Stock SAP" y se volvió a correr la carga de W50. Cantidad y valor ya no tienen fechas, y la
+    fila W50 del historial coincide con la vista previa: KPI1 73,1 %, KPI2 614 ($ 597.039.003),
+    KPI3 0, KPI4 2, 4.280 con stock, valor libre util. $ 2.339.723.563. Esa fila dice 0/0 en
+    "cantidades/ubicaciones actualizadas" porque la primera corrida ya había aplicado 1 y 1.
+  - Si vuelve a pasar, la alternativa en `Code.gs` es usar `sheet.clear()` en lugar de
+    `clearContents()` en `reemplazarStockSAP`.
+  - Quedan sin corregir las filas W44 a W49 del historial (valor en pesos erróneo) y 2 números de
+    pieza que la hoja toma como fecha ("12 4121" en 1000021516 y "1809 08 13" en 1000036271,
+    columna S). No afectan los KPI.
 
 ## clasificarUbicacion
 
