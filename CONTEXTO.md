@@ -14,7 +14,12 @@ caminos en `index.html`:
    2. sincroniza cantidad (libre utilización) y ubicación en Materiales. Los números se
       parsean en el navegador con `parseNumeroSAP`; una ubicación vacía, "0" o "N/A" no pisa
       la de la app;
-   3. relee "Stock SAP" (`getStockSAP`) y guarda los KPI de la semana en "Historial KPI"
+   3. da de alta en Materiales (acción `altaMasiva`) los códigos de SAP que todavía no existen,
+      con código SAP, descripción, ubicación (vacía si SAP no trae una válida), cantidad y la
+      observación "Alta automática desde Stock SAP (carga semanal dd/mm/aaaa)". Casilla
+      "Dar de alta materiales nuevos", marcada por defecto. Agregado el 11/12/2026: ese día se
+      dieron de alta 28 (1000040369 a 1000040641) y no quedó ningún código de SAP sin Materiales;
+   4. relee "Stock SAP" (`getStockSAP`) y guarda los KPI de la semana en "Historial KPI"
       (`guardarSnapshotKPI`, ver `apps-script/historial-kpi.gs`).
 2. **"Actualizar masivo" → "Desde el listado de Stock SAP descargado"** (`parsearCSVStockSAP`,
    `submitReemplazarStockSAP`): hace lo mismo de forma manual, con una casilla de confirmación.
