@@ -1429,6 +1429,7 @@
         <div id="sem-resumen" class="panel-resumen"></div>
         <label class="check mt-10"><input type="checkbox" id="chk-sem-cantidad" checked onchange="renderTablaSemanal()"> <span id="lbl-sem-cantidad">Actualizar cantidades</span></label>
         <label class="check mt-10"><input type="checkbox" id="chk-sem-ubicacion" checked onchange="renderTablaSemanal()"> <span id="lbl-sem-ubicacion">Actualizar ubicaciones</span></label>
+        <label class="check mt-10" title="Códigos que están en el listado de SAP y todavía no existen en Materiales: se cargan con código SAP, descripción, ubicación y cantidad de SAP"><input type="checkbox" id="chk-sem-altas" checked> <span id="lbl-sem-altas">Dar de alta materiales nuevos</span></label>
         <div id="sem-tabla" class="tabla-scroll"></div>
       </div>
       <ol class="sem-pasos" id="sem-pasos" style="display:none"></ol>
@@ -4220,13 +4221,18 @@ function calcularDiffsSemanal() {
   // Un material puede venir en varias filas (centro/almacén): se suma la libre utilización
   const porCodigo = {};
   semanalData.items.forEach(function(it) {
-    const a = porCodigo[it.codigo_sap] || (porCodigo[it.codigo_sap] = { cantidad: 0, ubicacion: '' });
+    const a = porCodigo[it.codigo_sap] || (porCodigo[it.codigo_sap] = { cantidad: 0, ubicacion: '', material: '' });
     a.cantidad += it.cantidad;
     if (!a.ubicacion && it.ubicacion) a.ubicacion = it.ubicacion;
+    if (!a.material && it.material) a.material = it.material;
   });
 
   const diffs = [];
   let comparados = 0;
+  const existentes = new Set();
+  S.materiales.forEach(function(m) {
+    if (!m.es_gpc_no_cargado && m.codigo_sap !== '' && m.codigo_sap != null) existentes.add(claveCodigoSAP(m.codigo_sap));
+  });
   S.materiales.forEach(function(m) {
     if (m.es_gpc_no_cargado || !m.codigo_sap) return;
     const sap = porCodigo[claveCodigoSAP(m.codigo_sap)];
@@ -4247,6 +4253,18 @@ function calcularDiffsSemanal() {
   });
   semanalData.diffs = diffs;
   semanalData.comparados = comparados;
+  // Materiales nuevos: están en el listado de SAP y no en Materiales
+  const hoy = new Date().toLocaleDateString('es-AR');
+  semanalData.altas = Object.keys(porCodigo).filter(function(c) { return !existentes.has(c); }).map(function(c) {
+    const a = porCodigo[c];
+    return {
+      codigo_sap: c,
+      material: a.material,
+      ubicacion: clasificarUbicacion(a.ubicacion) === 'sin_ubicacion' ? '' : a.ubicacion,
+      cantidad: Math.round(a.cantidad * 1000) / 1000,
+      observaciones: 'Alta automática desde Stock SAP (carga semanal ' + hoy + ')'
+    };
+  });
   semanalData.codigosArchivo = Object.keys(porCodigo).length;
   semanalData.kpis = resumenKPIs(calcularKPIsUbicacion(semanalData.items), semanalData.items);
 }
@@ -4273,6 +4291,7 @@ function renderPreviewSemanal() {
     + (ant.semana ? ' Variación contra la semana ' + ant.semana + '.' : '');
   document.getElementById('lbl-sem-cantidad').textContent = 'Actualizar cantidades (' + nCant + ')';
   document.getElementById('lbl-sem-ubicacion').textContent = 'Actualizar ubicaciones (' + nUbic + ')';
+  document.getElementById('lbl-sem-altas').textContent = 'Dar de alta materiales nuevos (' + d.altas.length + ')';
   document.getElementById('sem-preview').style.display = '';
   document.getElementById('sem-pasos').style.display = 'none';
   renderTablaSemanal();
@@ -4343,6 +4362,17 @@ async function procesarCargaSemanal() {
         + (res.data.noEncontrados ? ' (' + res.data.noEncontrados + ' no encontrados)' : ''));
     } else {
       paso('').ok('Materiales: sin cambios para aplicar');
+    }
+
+    const altas = document.getElementById('chk-sem-altas').checked ? d.altas : [];
+    if (altas.length) {
+      p = paso('Dando de alta materiales nuevos');
+      res = await apiPost({ action: 'altaMasiva', materiales: altas, usuario: S.usuario });
+      if (!res.ok) { p.err('Altas: ' + res.error); throw new Error(res.error); }
+      p.ok('Materiales nuevos: ' + res.data.insertados + ' dados de alta'
+        + (res.data.omitidos ? ' (' + res.data.omitidos + ' omitidos por SAP duplicado)' : ''));
+    } else {
+      paso('').ok('Materiales nuevos: ninguno para dar de alta');
     }
 
     // Los KPI se recalculan sobre la hoja ya reemplazada, igual que en la ventana de KPI

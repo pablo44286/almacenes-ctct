@@ -1,6 +1,7 @@
 // Carga semanal del stock SAP, sin intervención: abre la app (index.html de este
 // repo) en un navegador sin ventana y usa el mismo botón "Carga semanal SAP" que
 // usa una persona, así la lógica es exactamente la de la app.
+// Incluye el alta en Materiales de los códigos de SAP que todavía no existen.
 //
 // Uso:
 //   node scripts/carga-semanal.mjs <archivo_stock.csv> [--simular]
@@ -87,6 +88,8 @@ try {
     resumen: document.getElementById('sem-resumen').textContent,
     cantidades: document.getElementById('lbl-sem-cantidad').textContent,
     ubicaciones: document.getElementById('lbl-sem-ubicacion').textContent,
+    altas: document.getElementById('lbl-sem-altas').textContent,
+    altas_codigos: semanalData.altas.map(x => x.codigo_sap + ' ' + x.material),
     kpis: semanalData.kpis
   }));
 
@@ -95,7 +98,7 @@ try {
     await page.waitForFunction(() => {
       const li = document.querySelectorAll('#sem-pasos li');
       const err = [...li].some(x => x.className === 'err');
-      return err || [...li].filter(x => x.className === 'ok').length >= 3;
+      return err || [...li].filter(x => x.className === 'ok').length >= 4;
     }, null, { timeout: 300000 });
     salida.pasos = await page.$$eval('#sem-pasos li', l => l.map(x => ({ ok: x.className === 'ok', texto: x.textContent })));
     salida.ok = salida.pasos.every(p => p.ok);
