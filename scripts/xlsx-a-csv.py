@@ -1,5 +1,5 @@
 """Convierte la primera hoja de un .xlsx (export de SAP) a CSV separado por ';'
-con comillas estándar, el formato que lee la app.
+con comillas estándar y coma decimal, el formato que lee la app.
 
 Uso: python3 -I scripts/xlsx-a-csv.py <entrada.xlsx> <salida.csv>
 Requiere openpyxl (pip install openpyxl).
@@ -13,8 +13,11 @@ import openpyxl
 def celda(v):
     if v is None:
         return ''
-    if isinstance(v, float) and v.is_integer():
-        return str(int(v))
+    if isinstance(v, float):
+        if v.is_integer():
+            return str(int(v))
+        # Coma decimal (es-AR): "1.234" se leería como mil doscientos treinta y cuatro
+        return f'{v:.10f}'.rstrip('0').rstrip('.').replace('.', ',')
     return str(v)
 
 

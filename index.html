@@ -3104,7 +3104,7 @@ async function submitReemplazarStockSAP() {
 
   mostrarLoading(true);
   try {
-    const res = await apiPost({ action: 'reemplazarStockSAP', filas: stockSAPCrudoData, usuario: S.usuario });
+    const res = await apiPost({ action: 'reemplazarStockSAP', filas: filasStockSAPParaHoja(stockSAPCrudoData), usuario: S.usuario });
     if (!res.ok) throw new Error(res.error);
     toast('Hoja "Stock SAP" reemplazada: ' + res.data.filas + ' filas nuevas', 'ok');
     cerrarOverlay('ov-actualizar-masivo');
@@ -4003,6 +4003,36 @@ function parseNumeroSAP(v) {
   return isNaN(n) ? 0 : (neg ? -n : n);
 }
 
+// Columnas de cantidad o valor del listado MB52 (encabezado normalizado con normalizeKeyJS)
+const REGEX_COL_NUMERICA_SAP = /^(libre_utiliz|valor|val_|trans|en_control|stock_|bloqueado|devoluciones|cantidad)/;
+
+// Antes de escribir la hoja "Stock SAP": las cantidades y valores van como número.
+// Si van como texto ("23.5"), la hoja (configuración es-AR) convierte algunos en fecha (23/05).
+function filasStockSAPParaHoja(filas) {
+  let headerIdx = -1;
+  for (let i = 0; i < Math.min(filas.length, 15) && headerIdx < 0; i++) {
+    const fila = filas[i].map(normalizeKeyJS);
+    const reconocidos = Object.keys(CANDIDATOS_STOCKSAP).filter(function(c) {
+      return CANDIDATOS_STOCKSAP[c].some(function(k) { return fila.indexOf(k) >= 0; });
+    });
+    if (reconocidos.length >= 3) headerIdx = i;
+  }
+  if (headerIdx < 0) return filas;
+  const numericas = [];
+  filas[headerIdx].forEach(function(h, j) {
+    if (REGEX_COL_NUMERICA_SAP.test(normalizeKeyJS(h))) numericas.push(j);
+  });
+  return filas.map(function(r, i) {
+    if (i <= headerIdx) return r;
+    const out = r.slice();
+    numericas.forEach(function(j) {
+      const v = String(out[j] ?? '').trim();
+      if (/^[-+]?[\d.,\s]+-?$/.test(v) && /\d/.test(v)) out[j] = parseNumeroSAP(v);
+    });
+    return out;
+  });
+}
+
 // SAP puede exportar el material con ceros a la izquierda (18 posiciones)
 function claveCodigoSAP(v) {
   const t = String(v ?? '').trim().replace(/\.0+$/, '');
@@ -4301,7 +4331,7 @@ async function procesarCargaSemanal() {
   mostrarLoading(true);
   try {
     let p = paso('Reemplazando la hoja Stock SAP');
-    let res = await apiPost({ action: 'reemplazarStockSAP', filas: d.filas, usuario: S.usuario });
+    let res = await apiPost({ action: 'reemplazarStockSAP', filas: filasStockSAPParaHoja(d.filas), usuario: S.usuario });
     if (!res.ok) { p.err('Stock SAP: ' + res.error); throw new Error(res.error); }
     p.ok('Hoja Stock SAP reemplazada (' + res.data.filas.toLocaleString('es-AR') + ' filas)');
 

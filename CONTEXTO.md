@@ -54,11 +54,15 @@ Datos leídos en vivo (solo lectura) de `getStockSAP`, `getTodos` y `getHojaCrud
     erróneos. KPI 3 y KPI 4 se calculan sobre la hoja releída, así que también pueden diferir de la
     vista previa de la carga (la del 09/12 daba KPI3 0 y KPI4 2; el historial dice 1 y 28).
     Materiales no se ve afectado, porque se sincroniza desde el CSV parseado en el navegador.
-  - Arreglo propuesto, **no aplicado (falta aprobación)**: en `procesarCargaSemanal` y
-    `submitReemplazarStockSAP`, antes del `apiPost`, pasar las columnas numéricas (Libre
-    utilización, Valor y demás columnas de stock y valor) por `parseNumeroSAP` y enviarlas como
-    `Number`. Sheets no reinterpreta un número. No requiere redesplegar el Apps Script. Después,
-    volver a correr la carga para reescribir la hoja y corregir la fila del historial.
+  - **Arreglo aplicado (11/12/2026, rama `claude/gracious-cori-pxt4al`, falta pasarlo a `main`):**
+    `filasStockSAPParaHoja()` en `index.html` convierte con `parseNumeroSAP` las columnas de
+    cantidad y valor (Libre utilización, Valor…, Trans./Trasl., Bloqueado, Devoluciones, etc.)
+    antes de `reemplazarStockSAP`, en la carga semanal y en el reemplazo manual. Sheets no
+    reinterpreta un número. No requiere redesplegar el Apps Script.
+  - `scripts/xlsx-a-csv.py` ahora escribe los decimales con coma ("1,234"). Antes escribía
+    "1.234", que `parseNumeroSAP` lee como 1234 (separador de miles es-AR).
+  - La hoja actual sigue con las fechas hasta la próxima carga. La fila W49 de "Historial KPI"
+    conserva los valores erróneos; las semanas W44 a W49 también.
 
 ## clasificarUbicacion
 
