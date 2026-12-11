@@ -54,7 +54,7 @@ Datos leídos en vivo (solo lectura) de `getStockSAP`, `getTodos` y `getHojaCrud
     erróneos. KPI 3 y KPI 4 se calculan sobre la hoja releída, así que también pueden diferir de la
     vista previa de la carga (la del 09/12 daba KPI3 0 y KPI4 2; el historial dice 1 y 28).
     Materiales no se ve afectado, porque se sincroniza desde el CSV parseado en el navegador.
-  - **Arreglo aplicado (11/12/2026, rama `claude/gracious-cori-pxt4al`, falta pasarlo a `main`):**
+  - **Arreglo aplicado (11/12/2026, en `main`):**
     `filasStockSAPParaHoja()` en `index.html` convierte con `parseNumeroSAP` las columnas de
     cantidad y valor (Libre utilización, Valor…, Trans./Trasl., Bloqueado, Devoluciones, etc.)
     antes de `reemplazarStockSAP`, en la carga semanal y en el reemplazo manual. Sheets no
