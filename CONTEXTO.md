@@ -1,0 +1,66 @@
+# CONTEXTO — Almacenes CTCT
+
+Notas de estado del proyecto. Última actualización: 11/12/2026.
+
+## Cómo se carga la hoja "Stock SAP"
+
+La hoja "Stock SAP" no se edita a mano. Se reemplaza entera desde la app con la acción
+`reemplazarStockSAP` del backend (Apps Script; `Code.gs` no está en este repo). Hay dos
+caminos en `index.html`:
+
+1. **Botón "Carga semanal SAP"** (`abrirCargaSemanal` → `parsearCSVSemanal` → `procesarCargaSemanal`).
+   Lee el CSV del export MB52, muestra una vista previa y luego:
+   1. reemplaza la hoja "Stock SAP" con las filas crudas del CSV (`reemplazarStockSAP`);
+   2. sincroniza cantidad (libre utilización) y ubicación en Materiales. Los números se
+      parsean en el navegador con `parseNumeroSAP`; una ubicación vacía, "0" o "N/A" no pisa
+      la de la app;
+   3. relee "Stock SAP" (`getStockSAP`) y guarda los KPI de la semana en "Historial KPI"
+      (`guardarSnapshotKPI`, ver `apps-script/historial-kpi.gs`).
+2. **"Actualizar masivo" → "Desde el listado de Stock SAP descargado"** (`parsearCSVStockSAP`,
+   `submitReemplazarStockSAP`): hace lo mismo de forma manual, con una casilla de confirmación.
+
+`getStockSAP()` (backend) busca el encabezado en las primeras 15 filas y detecta las columnas
+por nombre. En el front lo replica `mapearStockSAPCrudo` con `CANDIDATOS_STOCKSAP`.
+
+### Automatización semanal (ya en marcha, tareas programadas de Claude)
+
+| Miércoles (hora AR) | Tarea | Qué hace |
+|---|---|---|
+| 12:08 | "Stock SAP semanal a Drive" | Copia `stock.XLSX` de la PC (`...\KPIs\Almacen`) a `G:\Mi unidad\Stock SAP semanal (KPI almacén)\stock_AAAA-MM-DD.xlsx`. Si `stock.XLSX` tiene más de 7 días, no copia y avisa. |
+| 12:50 | "Carga semanal stock SAP – Almacenes CTCT" | Toma el xlsx más nuevo de esa carpeta de Drive, lo convierte con `scripts/xlsx-a-csv.py`, simula y carga con `scripts/carga-semanal.mjs`. |
+| 12:00 | "KPIs Maestro Almacén — actualización semanal" | Es aparte: usa `stock_dd_mm_aa.XLSX` para el artifact y el mail del tablero. No toca la app. |
+
+Historial KPI cargado: 2026-W44 a 2026-W49. La W50 (09/12) no se cargó porque `stock.XLSX`
+seguía siendo el del 02/12. **El único paso manual es bajar el MB52 y guardarlo como
+`stock.XLSX` antes de las 12:08 del miércoles.**
+
+## Revisión de los bugs de importación de agosto (11/12/2026)
+
+Datos leídos en vivo (solo lectura) de `getStockSAP`, `getTodos` y `getHojaCruda('Stock SAP')`:
+
+- **Decimales que se cargaban como 0 (eran 43): resuelto en Materiales.** Los 21 materiales de
+  "Stock SAP" con cantidad decimal tienen la misma cantidad en Materiales (ej. 1000018914 = 19,28).
+  Materiales coincide con Stock SAP en todos los códigos. Las únicas diferencias son 170 vacíos
+  contra 0.
+- **Con stock en SAP y sin estar en la app (eran 66): resuelto.** Quedan 27 códigos de SAP sin
+  fila en Materiales; solo uno tiene stock: 1000040369 "VALVULA DILUVIO 6” WEFLO" (1 UN).
+- **Bug nuevo, pendiente: la hoja "Stock SAP" convierte números decimales en fechas.**
+  `reemplazarStockSAP` escribe los valores del CSV como texto ("23.5", "9872.07"), y la hoja
+  (configuración regional es-AR) interpreta algunos como fechas:
+  - Libre utilización: 22 celdas quedaron como fecha (ej. 1000001496: 23.5 → 23/05/2026). `getStockSAP`
+    devuelve el timestamp (≈1,78e12) como cantidad. Otras 21 quedaron como texto ("19.28").
+  - Valor libre util.: 196 fechas y 2.983 celdas de texto.
+  - Efecto: en "Historial KPI", `valor_libre_util_ars` (~1,2e16) y `kpi2_valor_ars` (~1,8e15) son
+    erróneos. KPI 3 y KPI 4 se calculan sobre la hoja releída, así que también pueden diferir de la
+    vista previa de la carga (la del 09/12 daba KPI3 0 y KPI4 2; el historial dice 1 y 28).
+    Materiales no se ve afectado, porque se sincroniza desde el CSV parseado en el navegador.
+  - Arreglo propuesto, **no aplicado (falta aprobación)**: en `procesarCargaSemanal` y
+    `submitReemplazarStockSAP`, antes del `apiPost`, pasar las columnas numéricas (Libre
+    utilización, Valor y demás columnas de stock y valor) por `parseNumeroSAP` y enviarlas como
+    `Number`. Sheets no reinterpreta un número. No requiere redesplegar el Apps Script. Después,
+    volver a correr la carga para reescribir la hoja y corregir la fila del historial.
+
+## clasificarUbicacion
+
+`String(ubicRaw || '').trim().toUpperCase()` ya está aplicado en `index.html` (commit 5fe15a6),
+alineado con el BI y con `calc.js` del tablero (regex `^(10|20|30|4[1-9]|50)[A-Z]{2}\d{2}-\d{2,3}$`).
