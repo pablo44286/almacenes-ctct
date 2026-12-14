@@ -123,10 +123,36 @@ Siguiendo el mismo esquema que `apps-script/historial-kpi.gs`, sería un archivo
 Total hasta el acta: unas 7 a 9 semanas desde que se aprueba. Para llegar a tiempo, hay que
 fijar primero la fecha del traspaso y contar hacia atrás.
 
-## Decisiones pendientes
+## Decisiones (respondidas el 14/12/2026)
 
-1. Fecha del traspaso y nombre del nuevo responsable.
-2. ¿Conteo ciego? (recomendado: sí).
-3. ¿Se congela el almacén por zona mientras se cuenta?
-4. Tolerancias de recuento para clase B y C.
-5. ¿Quién aprueba la contabilización de diferencias en SAP? (¿Jefe de Planta, Contabilidad?)
+1. **Traspaso:** principios de febrero de 2027. Desde el 14/12/2026 quedan unas 7 semanas,
+   con las fiestas en el medio: no alcanza para el plan completo de 7 a 9 semanas. Por eso se
+   empezó por la versión simple (ver abajo) y el inventario arranca ya.
+2. **Conteo ciego:** sí. Al contar no se ve la cantidad de SAP ni de la app. La comparación se
+   hace en línea contra la cantidad que tenían la app y Stock SAP al momento de contar.
+3. **No se congela el almacén:** tiene muy poco movimiento. Por eso cada línea guarda la foto
+   de la app y de SAP del momento en que se contó.
+4. **Sin tolerancias:** toda diferencia se informa, sea de la clase que sea.
+5. **Aprueba los ajustes en SAP:** Pablo Schifani.
+6. Nombre del nuevo responsable: pendiente.
+
+## Versión simple ya implementada (14/12/2026)
+
+Botón **Inventario** en la barra de la app (`index.html`, modal `#ov-inv`):
+
+- Escanear la ubicación, después cada material; al leer un material el escáner se frena y pide
+  la cantidad. Si el material ya estaba contado en esa ubicación, se puede reemplazar o sumar.
+- Carga a mano o con lector de códigos USB/Bluetooth: ubicación, SAP y cantidad.
+- **Diferencias vs SAP:** por material, la suma de lo contado en todas las ubicaciones contra
+  la app y Stock SAP, con la diferencia en cantidad y en pesos. Marca también:
+  - lo que SAP tiene en las estanterías ya contadas y no se contó;
+  - lo contado que no tiene stock en SAP;
+  - lo encontrado en otra ubicación que la de SAP.
+- Exporta el conteo (línea por línea) y las diferencias en CSV, para preparar los ajustes en
+  SAP que aprueba Pablo Schifani.
+- El conteo se guarda en el dispositivo (localStorage `ctct_inventario_conteo`), no en la hoja.
+  Hay que exportarlo al terminar cada jornada. Usar siempre el mismo dispositivo, o exportar
+  y unir los CSV si cuentan dos personas.
+
+Lo que queda del plan completo para después del traspaso: guardar los conteos en la hoja
+(backend), recuento, acta y conteo cíclico.

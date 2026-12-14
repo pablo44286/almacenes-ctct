@@ -682,6 +682,30 @@
     .relev-manual input { min-width: 0; flex: 1; }
     .relev-manual label { font-size: 12px; }
     #relev-tabla { max-height: 45vh; }
+    /* ═══ Inventario por estantería ═══════════════════════════ */
+    .inv-manual { display: grid; grid-template-columns: 1.2fr 1.2fr .8fr auto; gap: 8px; align-items: end; margin-bottom: 12px; }
+    .inv-manual input { width: 100%; min-width: 0; }
+    .inv-manual label { font-size: 12px; }
+    .inv-tabs { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+    .inv-tabs .activo { background: var(--pri); color: #fff; border-color: var(--pri); }
+    .inv-tabs select { margin-left: auto; width: auto; }
+    #inv-resumen { margin-bottom: 8px; }
+    #inv-tabla { max-height: 45vh; }
+    #inv-tabla .diff-num { white-space: nowrap; }
+    #inv-tabla tr.sin-cambio td { color: var(--txt2); }
+    #inv-tabla .relev-del { background: none; border: none; color: var(--err); cursor: pointer; font-size: 15px; padding: 2px 6px; }
+    .inv-cant { background: none; border: 1px dashed var(--border); border-radius: var(--r); cursor: pointer;
+      font: inherit; font-weight: 700; padding: 2px 8px; color: inherit; }
+    .scan-cant { padding: 10px 0 0; }
+    .scan-cant-mat { font-size: 15px; }
+    .scan-cant-mat b { font-family: var(--mono); }
+    .scan-cant-info { font-size: 13px; color: var(--txt2); margin: 2px 0 8px; }
+    .scan-cant-fila { display: flex; gap: 8px; align-items: center; }
+    .scan-cant-fila input { flex: 1; min-width: 0; font-size: 26px; font-weight: 700; height: 56px; text-align: center; font-family: var(--mono); }
+    .scan-cant-um { font-size: 16px; font-weight: 600; min-width: 32px; }
+    .scan-cant-btns { display: grid; grid-template-columns: 1fr auto 1.5fr; gap: 8px; margin-top: 10px; }
+    .scan-cant-btns button { min-height: 48px; font-size: 15px; }
+    #ov-scanner.pidiendo-cant .scan-manual { display: none; }
     #relev-tabla .diff-num { white-space: nowrap; }
     #relev-tabla tr.sin-cambio td { color: var(--txt2); }
     #relev-tabla .relev-del { background: none; border: none; color: var(--err); cursor: pointer;
@@ -970,6 +994,20 @@
       #ov-relev .modal-footer button { min-height: 44px; }
       #ov-relev .modal-footer .btn-pri { grid-column: 1 / -1; order: -1; }
       #relev-tabla { max-height: none; }
+      .inv-manual { grid-template-columns: 1fr 1fr; }
+      #ov-inv .modal { display: flex; flex-direction: column; max-height: 94vh; max-height: 94dvh; overflow: hidden; }
+      #ov-inv .modal-body { flex: 1; min-height: 0; overflow-y: auto; }
+      #ov-inv .modal-footer { display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+        padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important; }
+      #ov-inv .modal-footer button { min-height: 44px; }
+      #ov-inv .modal-footer .btn-pri { grid-column: 1 / -1; order: -1; }
+      #inv-tabla { max-height: none; }
+      #inv-tabla th, #inv-tabla td { padding: 5px 6px; }
+      #ov-scanner.pidiendo-cant .scan-viewport { flex: 0 0 22vh; }
+      .scan-cant { padding: 10px 16px 0; }
+      .scan-cant-info { color: #b9c2cf; }
+      .scan-cant-fila input { background: #12233a; color: #fff; border-color: #3a4454; }
+      .scan-cant-btns .btn-sec { background: #1d2430; color: #fff; border-color: #3a4454; }
       #relev-tabla th, #relev-tabla td { padding: 5px 6px; }
       #relev-tabla td:nth-child(2) { white-space: normal; min-width: 90px; }
 
@@ -1052,6 +1090,7 @@
         </div>
         <div class="tool-group" role="group" aria-label="Relevamiento">
           <button class="btn-sec" onclick="abrirRelevamiento()" title="Escanear ubicación y códigos SAP para armar el listado de ubicaciones a actualizar en SAP">Relevar ubicaciones</button>
+          <button class="btn-sec" onclick="abrirInventario()" title="Conteo físico estantería por estantería: escanear ubicación, material y cantidad, y comparar contra Stock SAP">Inventario</button>
         </div>
         <div class="tool-group btn-mob-hide" role="group" aria-label="Consultas">
           <button class="btn-sec" onclick="abrirValvulasHRSG()" title="Repuestos de válvulas de calderas HRSG (HP Valves, HJ Valve, KVT, Dongkang), cruzado con Materiales y Stock SAP">Válvulas HRSG</button>
@@ -1648,6 +1687,65 @@
   </div>
 </div>
 
+<!-- ══ MODAL: INVENTARIO POR ESTANTERÍA ══════════════════════ -->
+<div class="overlay" id="ov-inv">
+  <div class="modal modal-lg" role="dialog" aria-labelledby="inv-h2">
+    <div class="modal-header">
+      <h2 id="inv-h2">Inventario por estantería</h2>
+      <button class="close" onclick="cerrarOverlay('ov-inv')" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="masivo-nota">Escaneá la <strong>ubicación</strong>, después cada <strong>material</strong> y anotá la
+        <strong>cantidad contada</strong>. Al terminar, la pestaña <em>Diferencias vs SAP</em> compara lo contado con
+        Stock SAP y con la cantidad que tenía la app al momento de contar. El conteo se guarda en este dispositivo: exportalo al terminar.</p>
+      <div class="relev-actual">
+        <div>
+          <div class="relev-actual-k">Ubicación actual</div>
+          <div class="relev-actual-v vacia" id="inv-ubic-actual">Sin ubicación: escaneá una</div>
+        </div>
+        <span class="badge" id="inv-contador" style="margin-left:auto"></span>
+      </div>
+      <div class="relev-acciones">
+        <button class="btn-sec" onclick="abrirScanner('inv-ubic')">Escanear ubicación</button>
+        <button class="btn-pri" onclick="abrirScanner('inv-sap')">Escanear materiales</button>
+      </div>
+      <div class="inv-manual">
+        <div>
+          <label for="inp-inv-ubic">Ubicación</label>
+          <input type="text" id="inp-inv-ubic" list="lista-ubicaciones" placeholder="10AB01-02" autocomplete="off"
+            autocapitalize="characters" onkeydown="if(event.key==='Enter')fijarUbicacionInvManual()" onchange="fijarUbicacionInvManual()">
+        </div>
+        <div>
+          <label for="inp-inv-sap">Código SAP</label>
+          <input type="text" id="inp-inv-sap" inputmode="numeric" placeholder="1000012345" autocomplete="off"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('inp-inv-cant').focus();}">
+        </div>
+        <div>
+          <label for="inp-inv-cant">Cantidad</label>
+          <input type="text" id="inp-inv-cant" inputmode="decimal" placeholder="0" autocomplete="off"
+            onkeydown="if(event.key==='Enter')agregarConteoManual()">
+        </div>
+        <button class="btn-sec" onclick="agregarConteoManual()">Agregar</button>
+      </div>
+      <div class="inv-tabs" role="tablist">
+        <button class="btn-sec activo" id="inv-tab-conteo" onclick="cambiarVistaInv('conteo')">Conteo</button>
+        <button class="btn-sec" id="inv-tab-dif" onclick="cambiarVistaInv('dif')">Diferencias vs SAP</button>
+        <select id="inv-filtro" onchange="renderInventario()" aria-label="Filtrar">
+          <option value="actual">Ubicación actual</option>
+          <option value="todo">Todo el conteo</option>
+        </select>
+      </div>
+      <div id="inv-resumen" class="panel-resumen"></div>
+      <div id="inv-tabla" class="tabla-scroll"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sec" onclick="vaciarInventario()" style="order:9">Vaciar conteo</button>
+      <button class="btn-sec" onclick="exportarInventarioConteo()" title="Todas las líneas contadas: ubicación, material, cantidad, usuario y hora">Exportar conteo</button>
+      <button class="btn-pri" onclick="exportarInventarioDiferencias()" title="Por material: contado vs Stock SAP, diferencia en cantidad y valor, incluyendo lo que SAP tiene en las estanterías contadas y no se encontró">Exportar diferencias</button>
+    </div>
+  </div>
+</div>
+
 <!-- ══ MODAL: SCANNER ════════════════════════════════════════ -->
 <div class="overlay" id="ov-scanner">
   <div class="modal modal-xs" role="dialog" aria-labelledby="scan-h2">
@@ -1664,6 +1762,21 @@
       </div>
       <p id="scanner-status">Iniciando cámara…</p>
       <p id="scanner-result"></p>
+      <div id="scan-cant" class="scan-cant" style="display:none">
+        <div class="scan-cant-mat"><b id="scan-cant-sap"></b> <span id="scan-cant-desc"></span></div>
+        <div class="scan-cant-info" id="scan-cant-info"></div>
+        <label for="inp-scan-cant" class="sr-only">Cantidad contada</label>
+        <div class="scan-cant-fila">
+          <input type="text" id="inp-scan-cant" inputmode="decimal" autocomplete="off" placeholder="Cantidad"
+            onkeydown="if(event.key==='Enter')guardarCantidadInv(false)">
+          <span id="scan-cant-um" class="scan-cant-um"></span>
+        </div>
+        <div class="scan-cant-btns">
+          <button class="btn-sec" onclick="cancelarCantidadInv()">Saltear</button>
+          <button class="btn-sec" id="btn-cant-sumar" onclick="guardarCantidadInv(true)" style="display:none">Sumar</button>
+          <button class="btn-pri" onclick="guardarCantidadInv(false)">Guardar</button>
+        </div>
+      </div>
       <div class="scan-manual">
         <label for="inp-scan-manual" class="sr-only">Escribir el código a mano</label>
         <input type="text" id="inp-scan-manual" placeholder="Etiqueta dañada: escribir código" autocomplete="off"
@@ -4432,7 +4545,7 @@ let scannerModo    = 'consulta';
 const WL_DIGITOS   = '0123456789';
 const WL_UBICACION = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-';
 
-function scannerLeeUbicacion() { return scannerModo === 'relev-ubic'; }
+function scannerLeeUbicacion() { return scannerModo === 'relev-ubic' || scannerModo === 'inv-ubic'; }
 function extraerSegunModo(texto) {
   return scannerLeeUbicacion() ? extraerUbicacion(texto) : extraerSap(texto);
 }
@@ -4723,6 +4836,8 @@ async function abrirScanner(modo) {
   scannerModo = modo || 'consulta';
   // Relevamiento sin ubicación fijada: lo primero es leer la etiqueta de la ubicación
   if (scannerModo === 'relev-sap' && !R.ubicActual) scannerModo = 'relev-ubic';
+  if (scannerModo === 'inv-sap' && !I.ubicActual) scannerModo = 'inv-ubic';
+  cerrarPanelCantidad();
   actualizarUIScanner();
   abrirOverlay('ov-scanner');
   const status = document.getElementById('scanner-status');
@@ -4771,7 +4886,7 @@ async function abrirScanner(modo) {
     }
 
     scannerTimer = setInterval(async function() {
-      if (scannerOcupado || video.readyState < 2) return;
+      if (scannerOcupado || invPendiente || video.readyState < 2) return;
       scannerOcupado = true;
       try {
         const modoLectura = scannerModo;
@@ -4810,7 +4925,7 @@ async function alternarLinterna() {
 
 // Captura manual: OCR del backend (Apps Script) sobre el recuadro guía.
 async function capturarYOcr() {
-  if (scannerOcupado) return;
+  if (scannerOcupado || invPendiente) return;
   const video = document.getElementById('scanner-video');
   if (video.readyState < 2) return;
   const sesion = scannerSesion;
@@ -4859,6 +4974,11 @@ function onLecturaScanner(r) {
     if (r.sap) return onSapEncontrado(r.sap);
     return onUbicacionEncontrada(r.ubic);
   }
+  if (modoInv()) {
+    if (invPendiente) return;
+    if (r.ubic && (!r.sap || scannerModo === 'inv-ubic')) return fijarUbicacionInv(r.ubic, true);
+    return leerSapInv(r.sap);
+  }
   if (r.ubic && (!r.sap || scannerModo === 'relev-ubic')) return fijarUbicacionRelev(r.ubic, true);
   return agregarSapRelev(r.sap, true);
 }
@@ -4901,28 +5021,34 @@ function actualizarUIScanner() {
   const relev = scannerModo !== 'consulta';
   const ubic  = scannerLeeUbicacion();
   document.getElementById('ov-scanner').classList.toggle('relev', relev);
-  document.getElementById('scan-h2').textContent = ubic ? 'Leer ubicación' : (relev ? 'Relevamiento: leer SAP' : 'Leer número SAP');
+  const inv   = modoInv();
+  const ubicAct = ubicActualScanner();
+  document.getElementById('scan-h2').textContent = ubic ? 'Leer ubicación'
+    : (inv ? 'Inventario: leer material' : (relev ? 'Relevamiento: leer SAP' : 'Leer número SAP'));
   document.querySelector('.scan-guide-hint').textContent = ubic
     ? 'Apuntá al QR o encuadrá la ubicación (ej. 10AB01-02)'
     : 'Apuntá al QR o encuadrá el número SAP grande';
   const btnCambiar = document.getElementById('btn-scan-cambiar');
   btnCambiar.style.display = relev ? '' : 'none';
-  btnCambiar.textContent = ubic ? (R.ubicActual ? 'Volver a SAP' : 'Escanear SAP') : 'Cambiar ubicación';
-  btnCambiar.disabled = ubic && !R.ubicActual;
+  btnCambiar.textContent = ubic ? (ubicAct ? 'Volver a SAP' : 'Escanear SAP') : 'Cambiar ubicación';
+  btnCambiar.disabled = ubic && !ubicAct;
   document.getElementById('btn-scan-cerrar').textContent = relev ? 'Listo' : 'Cancelar';
   const man = document.getElementById('inp-scan-manual');
   man.placeholder = ubic ? 'Escribir ubicación a mano' : 'Escribir el SAP a mano';
   man.inputMode = ubic ? 'text' : 'numeric';
   if (relev) {
-    document.getElementById('scan-relev-bar').innerHTML = R.ubicActual
-      ? 'Ubicación: <b>' + esc(R.ubicActual) + '</b> · ' + R.items.length + ' registrados'
+    const n = inv ? I.items.filter(function(it) { return it.ubic === I.ubicActual; }).length : R.items.length;
+    document.getElementById('scan-relev-bar').innerHTML = ubicAct
+      ? 'Ubicación: <b>' + esc(ubicAct) + '</b> · ' + n + (inv ? ' contados aquí' : ' registrados')
       : 'Primero escaneá la etiqueta de la ubicación';
   }
 }
 
 function alternarModoRelev() {
   prepararAudio();
-  scannerModo = scannerLeeUbicacion() ? 'relev-sap' : 'relev-ubic';
+  cerrarPanelCantidad();
+  const pre = modoInv() ? 'inv-' : 'relev-';
+  scannerModo = pre + (scannerLeeUbicacion() ? 'sap' : 'ubic');
   scannerUltimo = null;
   actualizarUIScanner();
   document.getElementById('scanner-status').textContent = textoApuntar();
@@ -4956,8 +5082,10 @@ function cerrarScanner() {
   document.getElementById('scanner-video').srcObject = null;
   document.getElementById('btn-linterna').classList.remove('on');
   document.getElementById('scanner-result').classList.remove('ok');
+  cerrarPanelCantidad();
   cerrarOverlay('ov-scanner');
-  if (scannerModo !== 'consulta') renderRelevamiento();
+  if (modoInv()) renderInventario();
+  else if (scannerModo !== 'consulta') renderRelevamiento();
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -5298,6 +5426,395 @@ function marcarKKSObservaciones(obs) {
   return escaped.replace(KKS_REGEX, function(m) {
     return '<a href="#" class="valv-kks-link" onclick="event.stopPropagation();event.preventDefault();abrirValvulasHRSGDesdeKKS(\'' + m.toUpperCase() + '\')">' + m + '</a>';
   });
+}
+
+// ═══════════════════════════════════════════════════════════
+// INVENTARIO POR ESTANTERÍA
+// Se escanea la ubicación, después cada material y se anota la cantidad contada.
+// El conteo es ciego (no se muestra la cantidad de SAP ni de la app al contar), pero
+// cada línea guarda la foto de la cantidad que tenían la app y Stock SAP en ese momento:
+// el almacén no se frena mientras se cuenta, así que la comparación se hace contra el
+// stock del momento del control. Sin tolerancias: toda diferencia se informa.
+// Las líneas viven en este dispositivo (localStorage) y se exportan a CSV.
+// ═══════════════════════════════════════════════════════════
+const LS_INV = 'ctct_inventario_conteo';
+const I = { ubicActual: '', items: [] };   // items: {ubic, sap, material, um, cantidad, cant_app, cant_sap, ubic_sap, ts, usuario}
+let invPendiente = null;   // material leído esperando que se cargue la cantidad
+let invVista = 'conteo';
+
+(function cargarInvGuardado() {
+  try {
+    const g = JSON.parse(localStorage.getItem(LS_INV) || 'null');
+    if (g && Array.isArray(g.items)) { I.ubicActual = g.ubicActual || ''; I.items = g.items; }
+  } catch(e) {}
+})();
+
+function guardarInv() {
+  try { localStorage.setItem(LS_INV, JSON.stringify(I)); }
+  catch(e) { toast('No se pudo guardar el conteo en este dispositivo', 'warn'); }
+}
+
+function modoInv() { return scannerModo === 'inv-ubic' || scannerModo === 'inv-sap'; }
+function ubicActualScanner() { return modoInv() ? I.ubicActual : R.ubicActual; }
+function estanteriaDe(u) { return normUbic(u).split('-')[0]; }
+
+function parseCantidad(v) {
+  const t = String(v ?? '').trim().replace(/\s+/g, '').replace(',', '.');
+  if (!/^\d+(\.\d+)?$/.test(t)) return null;
+  return Math.round(Number(t) * 1000) / 1000;
+}
+function fmtCant(n) {
+  if (n === null || n === undefined || n === '') return '—';
+  return Number(n).toLocaleString('es-AR', { maximumFractionDigits: 3 });
+}
+function numCSV(n) { return (n === null || n === undefined || n === '') ? '' : String(n).replace('.', ','); }
+
+function datosMaterialInv(sap) {
+  const codigo = claveCodigoSAP(sap);
+  const m = findMat(codigo) || findMat(sap);
+  const st = stockSAPDe(codigo);
+  return {
+    sap: m ? String(m.codigo_sap) : (st ? claveCodigoSAP(st.codigo_sap) : codigo),
+    material: (m && m.material) || (st && st.material) || '',
+    um: (st && st.unidad_medida) || (m && m.unidad_despacho) || '',
+    cant_app: m ? (Number(m.cantidad) || 0) : null,
+    cant_sap: st ? (Number(st.cantidad) || 0) : 0,
+    ubic_sap: st ? normUbic(st.ubicacion) : (m ? normUbic(m.ubicacion) : ''),
+    enMaestro: !!m, enSAP: !!st
+  };
+}
+
+function idxInv(ubic, sap) {
+  const k = claveCodigoSAP(sap);
+  return I.items.findIndex(function(it) { return it.ubic === ubic && claveCodigoSAP(it.sap) === k; });
+}
+
+function fijarUbicacionInv(ubic, desdeScanner) {
+  const u = normUbic(ubic);
+  if (desdeScanner && relevRepetida('U:' + u)) return;
+  I.ubicActual = u;
+  guardarInv();
+  senalLectura('ubic');
+  if (desdeScanner) {
+    scannerModo = 'inv-sap';
+    scannerUltimo = null;
+    actualizarUIScanner();
+    document.getElementById('scanner-status').textContent = textoApuntar();
+    avisoScanner('Ubicación ' + u, true);
+  } else {
+    toast('Ubicación fijada: ' + u, 'ok');
+  }
+  renderInventario();
+}
+
+// Material leído con la cámara: se frena la lectura y se pide la cantidad
+function leerSapInv(sap) {
+  const codigo = claveCodigoSAP(sap);
+  if (!codigo) return;
+  if (!I.ubicActual) { toast('Primero escaneá la ubicación', 'warn'); return; }
+  if (relevRepetida('S:' + codigo)) return;
+  const d = datosMaterialInv(codigo);
+  const i = idxInv(I.ubicActual, d.sap);
+  invPendiente = { sap: d.sap, previo: i >= 0 ? I.items[i].cantidad : null };
+  senalLectura(d.enMaestro || d.enSAP ? 'ok' : 'warn');
+  document.getElementById('scan-cant-sap').textContent = d.sap;
+  document.getElementById('scan-cant-desc').textContent = d.material || '(no está en el maestro ni en Stock SAP)';
+  document.getElementById('scan-cant-um').textContent = d.um;
+  document.getElementById('scan-cant-info').textContent = invPendiente.previo !== null
+    ? 'Ya contado en ' + I.ubicActual + ': ' + fmtCant(invPendiente.previo) + ' — Guardar reemplaza, Sumar agrega'
+    : 'Ubicación ' + I.ubicActual;
+  document.getElementById('btn-cant-sumar').style.display = invPendiente.previo !== null ? '' : 'none';
+  avisoScanner('', false);
+  document.getElementById('ov-scanner').classList.add('pidiendo-cant');
+  document.getElementById('scan-cant').style.display = '';
+  const inp = document.getElementById('inp-scan-cant');
+  inp.value = '';
+  setTimeout(function() { inp.focus(); }, 50);
+}
+
+function cerrarPanelCantidad() {
+  invPendiente = null;
+  document.getElementById('scan-cant').style.display = 'none';
+  document.getElementById('ov-scanner').classList.remove('pidiendo-cant');
+  document.getElementById('inp-scan-cant').blur();
+}
+
+function registrarConteo(ubic, sap, cantidad, sumar) {
+  const d = datosMaterialInv(sap);
+  const i = idxInv(ubic, d.sap);
+  const linea = {
+    ubic: ubic, sap: d.sap, material: d.material, um: d.um,
+    cantidad: cantidad, cant_app: d.cant_app, cant_sap: d.cant_sap, ubic_sap: d.ubic_sap,
+    ts: new Date().toISOString(), usuario: S.usuario
+  };
+  if (i >= 0) {
+    if (sumar) linea.cantidad = Math.round((Number(I.items[i].cantidad) + cantidad) * 1000) / 1000;
+    I.items.splice(i, 1);
+  }
+  I.items.unshift(linea);
+  guardarInv();
+  return linea;
+}
+
+function guardarCantidadInv(sumar) {
+  if (!invPendiente) return;
+  const inp = document.getElementById('inp-scan-cant');
+  const c = parseCantidad(inp.value);
+  if (c === null) { toast('Cantidad inválida (sólo números, decimales con coma)', 'err'); inp.focus(); return; }
+  const linea = registrarConteo(I.ubicActual, invPendiente.sap, c, sumar);
+  cerrarPanelCantidad();
+  // La etiqueta suele seguir en cámara: no volver a leerla enseguida
+  relevUltima = { valor: 'S:' + claveCodigoSAP(linea.sap), t: Date.now() + 1500 };
+  senalLectura('ok');
+  avisoScanner('✓ ' + linea.sap + ' = ' + fmtCant(linea.cantidad) + ' ' + (linea.um || ''), true);
+  actualizarUIScanner();
+  renderInventario();
+}
+
+function cancelarCantidadInv() {
+  if (!invPendiente) return;
+  relevUltima = { valor: 'S:' + claveCodigoSAP(invPendiente.sap), t: Date.now() + 1500 };
+  cerrarPanelCantidad();
+  avisoScanner('Salteado', false);
+}
+
+function fijarUbicacionInvManual() {
+  const inp = document.getElementById('inp-inv-ubic');
+  let u = normUbic(inp.value);
+  if (!u || u === I.ubicActual) return;
+  if (/^[0-9A-Z]{6}\d{2,3}$/.test(u)) u = u.slice(0, 6) + '-' + u.slice(6);
+  if (!KPI_UBICACION_REGEX.test(u) &&
+      !confirm('"' + u + '" no tiene el formato de ubicación (ej. 10AB01-02). ¿Usarla igual?')) return;
+  inp.value = '';
+  fijarUbicacionInv(u, false);
+  document.getElementById('inp-inv-sap').focus();
+}
+
+// Carga con teclado (PC o lector de códigos USB/Bluetooth)
+function agregarConteoManual() {
+  const inpU = document.getElementById('inp-inv-ubic');
+  if (normUbic(inpU.value)) fijarUbicacionInvManual();
+  if (!I.ubicActual) { toast('Primero fijá la ubicación', 'warn'); inpU.focus(); return; }
+  const inpS = document.getElementById('inp-inv-sap');
+  const inpC = document.getElementById('inp-inv-cant');
+  const sap = inpS.value.trim();
+  if (!/^\d{4,18}$/.test(sap)) { toast('El código SAP debe tener sólo dígitos', 'err'); inpS.focus(); return; }
+  const c = parseCantidad(inpC.value);
+  if (c === null) { toast('Cantidad inválida (sólo números, decimales con coma)', 'err'); inpC.focus(); return; }
+  const existia = idxInv(I.ubicActual, sap) >= 0;
+  if (existia && !confirm(claveCodigoSAP(sap) + ' ya está contado en ' + I.ubicActual + '. ¿Reemplazar la cantidad?')) return;
+  const linea = registrarConteo(I.ubicActual, sap, c, false);
+  inpS.value = ''; inpC.value = '';
+  toast('✓ ' + linea.sap + ' = ' + fmtCant(c) + ' en ' + I.ubicActual
+    + (linea.material ? '' : ' (no está en el maestro)'), linea.material ? 'ok' : 'warn');
+  renderInventario();
+  inpS.focus();
+}
+
+function quitarItemInv(ts) {
+  const i = I.items.findIndex(function(it) { return it.ts === ts; });
+  if (i < 0) return;
+  if (!confirm('¿Quitar ' + I.items[i].sap + ' de ' + I.items[i].ubic + '?')) return;
+  I.items.splice(i, 1);
+  guardarInv();
+  renderInventario();
+}
+
+function editarItemInv(ts) {
+  const it = I.items.find(function(x) { return x.ts === ts; });
+  if (!it) return;
+  const v = prompt('Cantidad contada de ' + it.sap + ' en ' + it.ubic, String(it.cantidad).replace('.', ','));
+  if (v === null) return;
+  const c = parseCantidad(v);
+  if (c === null) { toast('Cantidad inválida', 'err'); return; }
+  it.cantidad = c;
+  guardarInv();
+  renderInventario();
+}
+
+function vaciarInventario() {
+  if (!I.items.length && !I.ubicActual) return;
+  if (!confirm('¿Borrar las ' + I.items.length + ' líneas del conteo? Exportalas antes si las necesitás.')) return;
+  I.items = [];
+  I.ubicActual = '';
+  guardarInv();
+  renderInventario();
+}
+
+// Comparación por material: suma de lo contado en todas las ubicaciones contra la foto
+// de app y Stock SAP del momento del conteo. Lo que SAP tiene en las estanterías ya
+// contadas y no se encontró entra como contado 0.
+function diferenciasInventario() {
+  const porSap = new Map();
+  I.items.slice().reverse().forEach(function(it) {
+    const k = claveCodigoSAP(it.sap);
+    let d = porSap.get(k);
+    if (!d) {
+      d = { sap: it.sap, material: it.material, um: it.um, contado: 0, cant_app: it.cant_app, cant_sap: it.cant_sap,
+            ubic_sap: it.ubic_sap, ubics: [], estado: '' };
+      porSap.set(k, d);
+    }
+    d.contado = Math.round((d.contado + Number(it.cantidad || 0)) * 1000) / 1000;
+    if (!d.ubics.includes(it.ubic)) d.ubics.push(it.ubic);
+  });
+  const estanterias = new Set(I.items.map(function(it) { return estanteriaDe(it.ubic); }));
+  (S.stockSAP || []).forEach(function(st) {
+    const k = claveCodigoSAP(st.codigo_sap);
+    if (porSap.has(k) || !(Number(st.cantidad) > 0)) return;
+    const u = normUbic(st.ubicacion);
+    if (!u || !estanterias.has(estanteriaDe(u))) return;
+    const m = findMat(k);
+    porSap.set(k, { sap: k, material: st.material || '', um: st.unidad_medida || '', contado: 0,
+      cant_app: m ? (Number(m.cantidad) || 0) : null, cant_sap: Number(st.cantidad) || 0,
+      ubic_sap: u, ubics: [], estado: 'no_encontrado' });
+  });
+  return Array.from(porSap.values()).map(function(d) {
+    const st = stockSAPDe(d.sap);
+    const precio = st && Number(st.cantidad) ? Number(st.valor || 0) / Number(st.cantidad) : 0;
+    d.dif_sap = Math.round((d.contado - d.cant_sap) * 1000) / 1000;
+    d.dif_app = d.cant_app === null ? null : Math.round((d.contado - d.cant_app) * 1000) / 1000;
+    d.dif_valor = Math.round(d.dif_sap * precio * 100) / 100;
+    d.otra_ubic = d.ubics.length > 0 && !!d.ubic_sap && !d.ubics.includes(d.ubic_sap);
+    if (!d.estado) d.estado = !st ? 'sin_stock_sap' : (d.dif_sap === 0 ? 'ok' : (d.dif_sap > 0 ? 'sobrante' : 'faltante'));
+    return d;
+  });
+}
+
+const INV_ESTADOS = { ok: 'Coincide', sobrante: 'Sobrante', faltante: 'Faltante',
+  no_encontrado: 'No contado', sin_stock_sap: 'Sin stock en SAP' };
+
+function cambiarVistaInv(v) {
+  invVista = v;
+  document.getElementById('inv-tab-conteo').classList.toggle('activo', v === 'conteo');
+  document.getElementById('inv-tab-dif').classList.toggle('activo', v === 'dif');
+  const f = document.getElementById('inv-filtro');
+  f.innerHTML = v === 'conteo'
+    ? '<option value="actual">Ubicación actual</option><option value="estanteria">Estantería actual</option><option value="todo">Todo el conteo</option>'
+    : '<option value="dif">Con diferencia</option><option value="todo">Todos</option><option value="no_encontrado">No contados</option><option value="otra_ubic">En otra ubicación</option>';
+  renderInventario();
+}
+
+function renderInventario() {
+  const lbl = document.getElementById('inv-ubic-actual');
+  if (!lbl) return;
+  lbl.textContent = I.ubicActual || 'Sin ubicación: escaneá una';
+  lbl.classList.toggle('vacia', !I.ubicActual);
+  const enUbic = I.items.filter(function(it) { return it.ubic === I.ubicActual; }).length;
+  document.getElementById('inv-contador').textContent = I.ubicActual
+    ? enUbic + ' aquí · ' + I.items.length + ' en total' : I.items.length + ' líneas';
+  const filtro = document.getElementById('inv-filtro').value;
+  const tabla = document.getElementById('inv-tabla');
+  const resumen = document.getElementById('inv-resumen');
+
+  if (invVista === 'conteo') {
+    const ubics = new Set(I.items.map(function(it) { return it.ubic; }));
+    const est = new Set(I.items.map(function(it) { return estanteriaDe(it.ubic); }));
+    resumen.textContent = I.items.length
+      ? I.items.length + ' líneas · ' + ubics.size + ' ubicaciones · ' + est.size + ' estanterías'
+      : 'Todavía no hay conteos.';
+    const lista = I.items.filter(function(it) {
+      if (filtro === 'actual') return it.ubic === I.ubicActual;
+      if (filtro === 'estanteria') return estanteriaDe(it.ubic) === estanteriaDe(I.ubicActual);
+      return true;
+    });
+    if (!lista.length) { tabla.innerHTML = ''; return; }
+    tabla.innerHTML = '<table class="mov-table"><thead><tr>'
+      + '<th>Ubicación</th><th>SAP</th><th>Material</th><th>Contado</th><th></th></tr></thead><tbody>'
+      + lista.map(function(it) {
+          const ts = esc(it.ts);
+          return '<tr><td class="diff-num">' + esc(it.ubic) + '</td>'
+            + '<td class="diff-num">' + esc(it.sap) + '</td>'
+            + '<td>' + esc(it.material || '— no está en el maestro —') + '</td>'
+            + '<td class="diff-num"><button class="inv-cant" onclick="editarItemInv(\'' + ts + '\')" title="Corregir cantidad">'
+            +   fmtCant(it.cantidad) + ' <small>' + esc(it.um || '') + '</small></button></td>'
+            + '<td><button class="relev-del" onclick="quitarItemInv(\'' + ts + '\')" aria-label="Quitar">✕</button></td></tr>';
+        }).join('')
+      + '</tbody></table>';
+    return;
+  }
+
+  const difs = diferenciasInventario();
+  const cuenta = function(e) { return difs.filter(function(d) { return d.estado === e; }).length; };
+  const valorNeto = difs.reduce(function(a, d) { return a + d.dif_valor; }, 0);
+  const valorAbs = difs.reduce(function(a, d) { return a + Math.abs(d.dif_valor); }, 0);
+  resumen.innerHTML = difs.length
+    ? difs.length + ' materiales · <b>' + cuenta('ok') + '</b> coinciden · ' + cuenta('sobrante') + ' sobrantes · '
+      + cuenta('faltante') + ' faltantes · ' + cuenta('no_encontrado') + ' no contados (SAP los tiene en estas estanterías) · ' + cuenta('sin_stock_sap')
+      + ' sin stock en SAP · ' + difs.filter(function(d) { return d.otra_ubic; }).length + ' en otra ubicación'
+      + '<br>Diferencia valorizada: neta $ ' + fmtCant(Math.round(valorNeto)) + ' · absoluta $ ' + fmtCant(Math.round(valorAbs))
+      + (S.stockSAP && S.stockSAP.length ? '' : '<br><b>Stock SAP no está cargado: la comparación queda incompleta.</b>')
+    : 'Todavía no hay conteos.';
+  const lista = difs.filter(function(d) {
+    if (filtro === 'dif') return d.estado !== 'ok' || d.otra_ubic;
+    if (filtro === 'no_encontrado') return d.estado === 'no_encontrado';
+    if (filtro === 'otra_ubic') return d.otra_ubic;
+    return true;
+  }).sort(function(a, b) { return Math.abs(b.dif_valor) - Math.abs(a.dif_valor) || Math.abs(b.dif_sap) - Math.abs(a.dif_sap); });
+  if (!lista.length) { tabla.innerHTML = difs.length ? '<p class="panel-resumen">Sin diferencias para este filtro.</p>' : ''; return; }
+  const clsDif = function(n) { return n === null ? '' : (n > 0 ? ' val-new' : (n < 0 ? ' val-old' : '')); };
+  tabla.innerHTML = '<table class="mov-table"><thead><tr>'
+    + '<th>SAP</th><th>Material</th><th>Contado</th><th>App</th><th>SAP</th><th>Dif. SAP</th><th>Dif. $</th><th>Ubicación</th><th>Estado</th></tr></thead><tbody>'
+    + lista.map(function(d) {
+        return '<tr' + (d.estado === 'ok' && !d.otra_ubic ? ' class="sin-cambio"' : '') + '>'
+          + '<td class="diff-num">' + esc(d.sap) + '</td>'
+          + '<td>' + esc(d.material || '—') + '</td>'
+          + '<td class="diff-num">' + fmtCant(d.contado) + ' <small>' + esc(d.um || '') + '</small></td>'
+          + '<td class="diff-num' + (d.dif_app ? ' val-old' : '') + '" title="Cantidad en la app al momento del conteo">' + fmtCant(d.cant_app) + '</td>'
+          + '<td class="diff-num">' + fmtCant(d.cant_sap) + '</td>'
+          + '<td class="diff-num' + clsDif(d.dif_sap) + '">' + (d.dif_sap > 0 ? '+' : '') + fmtCant(d.dif_sap) + '</td>'
+          + '<td class="diff-num' + clsDif(d.dif_valor) + '">' + (d.dif_valor ? fmtCant(Math.round(d.dif_valor)) : '0') + '</td>'
+          + '<td class="diff-num">' + esc(d.ubics.join(', ') || '—')
+          +   (d.otra_ubic || d.estado === 'no_encontrado' ? '<br><small>SAP: ' + esc(d.ubic_sap || '—') + '</small>' : '') + '</td>'
+          + '<td>' + INV_ESTADOS[d.estado] + (d.otra_ubic ? ' · otra ubic.' : '') + '</td></tr>';
+      }).join('')
+    + '</tbody></table>';
+}
+
+async function abrirInventario() {
+  ubicacionesConocidas = null;
+  cambiarVistaInv(invVista);
+  abrirOverlay('ov-inv');
+  if (!S.stockSAP || !S.stockSAP.length) {
+    try {
+      const res = await apiGet('getStockSAP');
+      if (res.ok) { S.stockSAP = res.data || []; ubicacionesConocidas = null; renderInventario(); }
+    } catch(e) {}
+  }
+  const dl = document.getElementById('lista-ubicaciones');
+  dl.innerHTML = Array.from(obtenerUbicacionesConocidas()).sort()
+    .map(function(u) { return '<option value="' + esc(u) + '">'; }).join('');
+}
+
+function exportarInventarioConteo() {
+  if (!I.items.length) { toast('No hay conteos para exportar', 'err'); return; }
+  const filas = I.items.slice().reverse().map(function(it) {
+    return {
+      fecha_hora: new Date(it.ts).toLocaleString('es-AR'), usuario: it.usuario || '',
+      estanteria: estanteriaDe(it.ubic), ubicacion: it.ubic, codigo_sap: it.sap, material: it.material,
+      um: it.um, cantidad_contada: numCSV(it.cantidad), cantidad_app: numCSV(it.cant_app),
+      cantidad_sap: numCSV(it.cant_sap), ubicacion_sap: it.ubic_sap
+    };
+  });
+  exportarCSVGenerico(filas, ['fecha_hora', 'usuario', 'estanteria', 'ubicacion', 'codigo_sap', 'material', 'um',
+    'cantidad_contada', 'cantidad_app', 'cantidad_sap', 'ubicacion_sap'], 'Inventario_conteo');
+}
+
+function exportarInventarioDiferencias() {
+  const difs = diferenciasInventario();
+  if (!difs.length) { toast('No hay conteos para comparar', 'err'); return; }
+  const filas = difs.sort(function(a, b) { return Math.abs(b.dif_valor) - Math.abs(a.dif_valor); }).map(function(d) {
+    const st = stockSAPDe(d.sap) || {};
+    return {
+      codigo_sap: d.sap, material: d.material, um: d.um, centro: st.centro || '', almacen: st.almacen || '',
+      contado: numCSV(d.contado), cantidad_app: numCSV(d.cant_app), cantidad_sap: numCSV(d.cant_sap),
+      dif_vs_sap: numCSV(d.dif_sap), dif_vs_app: numCSV(d.dif_app), dif_valor: numCSV(d.dif_valor),
+      ubicaciones_contadas: d.ubics.join(' / '), ubicacion_sap: d.ubic_sap,
+      otra_ubicacion: d.otra_ubic ? 'SI' : 'NO', estado: INV_ESTADOS[d.estado]
+    };
+  });
+  exportarCSVGenerico(filas, ['codigo_sap', 'material', 'um', 'centro', 'almacen', 'contado', 'cantidad_app', 'cantidad_sap',
+    'dif_vs_sap', 'dif_vs_app', 'dif_valor', 'ubicaciones_contadas', 'ubicacion_sap', 'otra_ubicacion', 'estado'],
+    'Inventario_diferencias');
 }
 
 function fechaHoy() {

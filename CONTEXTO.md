@@ -89,7 +89,11 @@ Datos leídos en vivo (solo lectura) de `getStockSAP`, `getTodos` y `getHojaCrud
 `String(ubicRaw || '').trim().toUpperCase()` ya está aplicado en `index.html` (commit 5fe15a6),
 alineado con el BI y con `calc.js` del tablero (regex `^(10|20|30|4[1-9]|50)[A-Z]{2}\d{2}-\d{2,3}$`).
 
-## Próximo: control de inventario
+## Control de inventario (traspaso de gestión, principios de febrero 2027)
 
-Propuesta (14/12/2026, sin implementar) de una sección para el inventario general del traspaso
-de gestión y los conteos cíclicos posteriores: ver `docs/plan-control-inventario.md`.
+Implementado el 14/12/2026 en su versión simple: botón **Inventario** en la barra de la app.
+Se escanea la ubicación, luego el material y se carga la cantidad (conteo ciego). La pestaña
+*Diferencias vs SAP* compara contra la app y Stock SAP del momento del conteo, sin tolerancias.
+El conteo vive en el dispositivo (localStorage `ctct_inventario_conteo`) y se exporta en CSV.
+Los ajustes en SAP los aprueba Pablo Schifani. Plan completo y decisiones:
+`docs/plan-control-inventario.md`.
