@@ -88,3 +88,8 @@ Datos leídos en vivo (solo lectura) de `getStockSAP`, `getTodos` y `getHojaCrud
 
 `String(ubicRaw || '').trim().toUpperCase()` ya está aplicado en `index.html` (commit 5fe15a6),
 alineado con el BI y con `calc.js` del tablero (regex `^(10|20|30|4[1-9]|50)[A-Z]{2}\d{2}-\d{2,3}$`).
+
+## Próximo: control de inventario
+
+Propuesta (14/12/2026, sin implementar) de una sección para el inventario general del traspaso
+de gestión y los conteos cíclicos posteriores: ver `docs/plan-control-inventario.md`.
