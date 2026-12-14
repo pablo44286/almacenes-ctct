@@ -125,9 +125,9 @@ fijar primero la fecha del traspaso y contar hacia atrás.
 
 ## Decisiones (respondidas el 14/12/2026)
 
-1. **Traspaso:** principios de febrero de 2027. Desde el 14/12/2026 quedan unas 7 semanas,
-   con las fiestas en el medio: no alcanza para el plan completo de 7 a 9 semanas. Por eso se
-   empezó por la versión simple (ver abajo) y el inventario arranca ya.
+1. **Traspaso e inventario general:** el inventario general se hace a partir de principios de
+   febrero de 2027. Hasta entonces se usa la versión simple (ver abajo), que ya está en la app:
+   alcanza para probarla en alguna estantería y ajustar el flujo antes de empezar.
 2. **Conteo ciego:** sí. Al contar no se ve la cantidad de SAP ni de la app. La comparación se
    hace en línea contra la cantidad que tenían la app y Stock SAP al momento de contar.
 3. **No se congela el almacén:** tiene muy poco movimiento. Por eso cada línea guarda la foto
