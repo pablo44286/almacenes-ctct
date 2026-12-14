@@ -5690,7 +5690,7 @@ function cambiarVistaInv(v) {
   const f = document.getElementById('inv-filtro');
   f.innerHTML = v === 'conteo'
     ? '<option value="actual">Ubicación actual</option><option value="estanteria">Estantería actual</option><option value="todo">Todo el conteo</option>'
-    : '<option value="dif">Con diferencia</option><option value="todo">Todos</option><option value="no_encontrado">No contados</option><option value="otra_ubic">En otra ubicación</option>';
+    : '<option value="dif">Con diferencia</option><option value="contados_dif">Contados con diferencia</option><option value="contados">Contados</option><option value="todo">Todos</option><option value="no_encontrado">No contados</option><option value="otra_ubic">En otra ubicación</option>';
   renderInventario();
 }
 
@@ -5746,6 +5746,8 @@ function renderInventario() {
     : 'Todavía no hay conteos.';
   const lista = difs.filter(function(d) {
     if (filtro === 'dif') return d.estado !== 'ok' || d.otra_ubic;
+    if (filtro === 'contados') return d.estado !== 'no_encontrado';
+    if (filtro === 'contados_dif') return d.estado !== 'no_encontrado' && (d.estado !== 'ok' || d.otra_ubic);
     if (filtro === 'no_encontrado') return d.estado === 'no_encontrado';
     if (filtro === 'otra_ubic') return d.otra_ubic;
     return true;
